@@ -83,6 +83,7 @@ final class SettingsValidator {
 			'payment_gateways',
 			'payment_methods',
 			'finance',
+			'pages',
 		];
 		$error = $this->reject_unknown_keys( $payload, $allowed_sections, 'settings' );
 		if ( $error ) {
@@ -113,6 +114,7 @@ final class SettingsValidator {
 				'payment_methods'  => $this->validate_payment_methods( $values ),
 				'payment_gateways' => $this->validate_payment_gateways( $values ),
 				'finance'          => $this->validate_finance( $values ),
+				'pages'            => $this->validate_pages( $values ),
 				default            => [],
 			};
 
@@ -1057,6 +1059,46 @@ final class SettingsValidator {
 				return $this->invalid( 'finance.min_partial_amount', 'must be at least 0.50.' );
 			}
 			$validated['min_partial_amount'] = round( $amount, 2 );
+		}
+
+		return $validated;
+	}
+
+	/**
+	 * Validates shortcode page ID mappings.
+	 *
+	 * @param array $values Raw section values.
+	 * @return array|WP_Error
+	 */
+	private function validate_pages( array $values ): array|WP_Error {
+		$allowed_keys = [
+			'portal',
+			'inquiry_form',
+			'admission_form',
+			'application_status',
+			'staff_application_form',
+			'staff_application_status',
+		];
+		$error = $this->reject_unknown_keys( $values, $allowed_keys, 'pages' );
+		if ( $error ) {
+			return $error;
+		}
+
+		$validated = [];
+		foreach ( $values as $key => $value ) {
+			$page_id = $this->to_int( $value );
+			if ( null === $page_id || $page_id < 0 ) {
+				return $this->invalid( "pages.{$key}", 'must be a non-negative page ID.' );
+			}
+
+			if ( $page_id > 0 ) {
+				$post = get_post( $page_id );
+				if ( ! $post instanceof \WP_Post || 'page' !== $post->post_type || 'trash' === $post->post_status ) {
+					return $this->invalid( "pages.{$key}", 'must reference an existing non-trashed WordPress page.' );
+				}
+			}
+
+			$validated[ $key ] = $page_id;
 		}
 
 		return $validated;

@@ -1,4 +1,6 @@
-/** Tab: General — settings section for institution profile and contact information */
+/**
+ * Tab: General — institution identity, branding assets, and contact details.
+ */
 
 import { Settings as SettingsIcon, Mail } from 'lucide-react'
 import type { UseFormRegister, Control, UseFormSetValue } from 'react-hook-form'
@@ -19,7 +21,7 @@ export function GeneralTab({ register, control, setValue }: GeneralTabProps) {
     <div className="space-y-6">
       <FormGroup
         title={__( 'Institution Profile', 'codeclove-school-management' )}
-        description={__( 'Basic school registration values.', 'codeclove-school-management' )}
+        description={__( 'School identity and branding.', 'codeclove-school-management' )}
         icon={SettingsIcon}
       >
         <FormInput
@@ -28,56 +30,57 @@ export function GeneralTab({ register, control, setValue }: GeneralTabProps) {
           register={register}
         />
         <FormInput
-          label={__( 'School Code / Registration ID', 'codeclove-school-management' )}
+          label={__( 'School Code', 'codeclove-school-management' )}
           name="school.code"
           register={register}
           placeholder={__( 'e.g. SCH-1002', 'codeclove-school-management' )}
         />
 
-        {/* WordPress Media Logo Attachment */}
         <FormMediaUpload
           label={__( 'School Logo', 'codeclove-school-management' )}
           name="school.logo"
           control={control}
           setValue={setValue}
-          placeholder={__( 'Upload school logo (PNG or JPG recommended)', 'codeclove-school-management' )}
+          placeholder={__( 'PNG, JPG, or SVG', 'codeclove-school-management' )}
         />
 
-        {/* WordPress Media Signature Attachment */}
         <FormMediaUpload
           label={__( 'Authorized Signature', 'codeclove-school-management' )}
           name="school.signature"
           control={control}
           setValue={setValue}
-          placeholder={__( 'Principal / Registrar signature for cards & invoices', 'codeclove-school-management' )}
+          placeholder={__( 'Used on ID cards & receipts', 'codeclove-school-management' )}
         />
       </FormGroup>
 
       <FormGroup
         title={__( 'Contact Information', 'codeclove-school-management' )}
-        description={__( 'How candidates and parents reach the school.', 'codeclove-school-management' )}
+        description={__( 'Public contact details for parents and applicants.', 'codeclove-school-management' )}
         icon={Mail}
       >
-        <FormInput
-          label={__( 'Primary Email Address', 'codeclove-school-management' )}
-          name="school.email"
-          register={register}
-          type="email"
-        />
-        <FormInput
-          label={__( 'Primary Telephone', 'codeclove-school-management' )}
-          name="school.phone"
-          register={register}
-          placeholder={__( 'e.g. +91 99999 99999', 'codeclove-school-management' )}
-        />
-        <FormInput
-          label={__( 'Institution Website', 'codeclove-school-management' )}
-          name="school.website"
-          register={register}
-          type="url"
-        />
+        <div className="col-span-full grid grid-cols-1 md:grid-cols-3 gap-4">
+          <FormInput
+            label={__( 'Email Address', 'codeclove-school-management' )}
+            name="school.email"
+            register={register}
+            type="email"
+          />
+          <FormInput
+            label={__( 'Phone Number', 'codeclove-school-management' )}
+            name="school.phone"
+            register={register}
+            placeholder={__( 'e.g. +91 99999 99999', 'codeclove-school-management' )}
+          />
+          <FormInput
+            label={__( 'Website', 'codeclove-school-management' )}
+            name="school.website"
+            register={register}
+            type="url"
+          />
+        </div>
+
         <FormTextarea
-          label={__( 'Postal Address', 'codeclove-school-management' )}
+          label={__( 'Address', 'codeclove-school-management' )}
           name="school.address"
           register={register}
           rows={3}

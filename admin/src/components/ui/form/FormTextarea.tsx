@@ -1,12 +1,14 @@
 import * as React from 'react'
 import {
-  useFormContext,
   type UseFormRegister,
+  type UseFormWatch,
   type FieldValues,
   type FieldPath,
 } from 'react-hook-form'
 import { Textarea, type TextareaProps } from '@/components/ui/Textarea'
 import { cn } from '@/lib/utils'
+import { FormControlShell } from './FormControlShell'
+import { getFieldA11y, useRegisteredField } from './form-utils'
 
 export interface FormTextareaProps<TFieldValues extends FieldValues = FieldValues>
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'name'> {
@@ -34,6 +36,8 @@ export interface FormTextareaProps<TFieldValues extends FieldValues = FieldValue
   labelClassName?: string
   /** Optional register function passed explicitly */
   register?: UseFormRegister<TFieldValues> | ((name: string, options?: unknown) => Record<string, unknown>) | ((...args: unknown[]) => unknown)
+  /** Optional watch function passed explicitly when used outside FormProvider */
+  watch?: UseFormWatch<TFieldValues> | ((name: string) => unknown)
 }
 
 /**
@@ -45,6 +49,7 @@ export function FormTextarea<TFieldValues extends FieldValues = FieldValues>({
   name,
   label,
   register: propRegister,
+  watch: propWatch,
   required = false,
   hint,
   description,
@@ -61,31 +66,21 @@ export function FormTextarea<TFieldValues extends FieldValues = FieldValues>({
   id,
   ...props
 }: FormTextareaProps<TFieldValues>) {
-  const formContext = useFormContext<TFieldValues>()
-  const register = propRegister ?? formContext?.register
-  const formState = formContext?.formState
-  const getFieldState = formContext?.getFieldState
-  const watch = formContext?.watch
-
-  // Retrieve field error from form context (supports dotted paths)
-  const fieldState = getFieldState ? getFieldState(name as unknown as FieldPath<TFieldValues>, formState) : undefined
-  const contextError =
-    fieldState?.error?.message ??
-    (formState?.errors
-      ? name.split('.').reduce<unknown>((acc, key) => (acc && typeof acc === 'object' && key in acc ? (acc as Record<string, unknown>)[key] : undefined), formState.errors as unknown)
-      : undefined)
-  const errorMessage = error ?? (contextError && typeof contextError === 'object' && 'message' in contextError && typeof contextError.message === 'string' ? contextError.message : typeof contextError === 'string' ? contextError : undefined)
+  const { formContext, errorMessage, registeredProps } = useRegisteredField(name, propRegister, disabled, error)
+  const watch = (propWatch ?? formContext?.watch) as ((name: FieldPath<TFieldValues>) => unknown) | undefined
   const hintContent = description ?? hint
 
-  // Generate deterministic accessible IDs
-  const textareaId = id || `form-textarea-${name.replace(/[.[\]]/g, '-')}`
-  const errorId = `${textareaId}-error`
-  const hintId = `${textareaId}-hint`
-  const describedBy = errorMessage ? errorId : hintContent ? hintId : undefined
+  const { id: textareaId, errorId, hintId, describedBy } = getFieldA11y(
+    'textarea',
+    name,
+    id,
+    Boolean(errorMessage),
+    Boolean(hintContent)
+  )
 
-  // Character counter tracking
+  const hasCharCounter = showCharCount || maxLength !== undefined
   const rawWatchedValue: unknown =
-    (showCharCount || maxLength !== undefined) && watch
+    hasCharCounter && watch
       ? watch(name as unknown as FieldPath<TFieldValues>)
       : undefined
   const currentLength =
@@ -95,28 +90,34 @@ export function FormTextarea<TFieldValues extends FieldValues = FieldValues>({
       ? String(rawWatchedValue).length
       : 0
 
-  const registeredProps = register
-    ? typeof register === 'function'
-      ? (register as (name: string, opts?: unknown) => Record<string, unknown>)(name, { disabled })
-      : {}
-    : {}
-
   return (
-    <div className={cn('space-y-1 min-w-0', fullWidth && 'col-span-full', className)}>
-      {label && (
-        <label
-          htmlFor={textareaId}
-          className={cn('block text-sm font-medium text-text leading-tight', labelClassName)}
-        >
-          {label}
-          {required && (
-            <span className="text-danger ms-0.5" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
+    <FormControlShell
+      id={textareaId}
+      label={label}
+      required={required}
+      errorMessage={errorMessage}
+      errorId={errorId}
+      hintContent={hintContent}
+      hintId={hintId}
+      fullWidth={fullWidth}
+      className={className}
+      labelClassName={labelClassName}
+      footerRight={
+        hasCharCounter ? (
+          <span
+            className={cn(
+              'text-2xs tabular-nums transition-colors shrink-0',
+              maxLength && currentLength >= maxLength
+                ? 'text-danger font-semibold'
+                : 'text-text-subtle'
+            )}
+          >
+            {currentLength}
+            {maxLength !== undefined && ` / ${maxLength}`}
+          </span>
+        ) : undefined
+      }
+    >
       <Textarea
         id={textareaId}
         rows={rows}
@@ -131,36 +132,6 @@ export function FormTextarea<TFieldValues extends FieldValues = FieldValues>({
         {...registeredProps}
         {...(props as TextareaProps)}
       />
-
-      <div className="flex items-start justify-between gap-2 mt-1 min-h-[1.25rem]">
-        <div className="min-w-0 flex-1">
-          {errorMessage && (
-            <p id={errorId} role="alert" className="text-2xs text-danger leading-tight">
-              {errorMessage}
-            </p>
-          )}
-
-          {!errorMessage && hintContent && (
-            <p id={hintId} className="text-2xs text-text-muted leading-normal">
-              {hintContent}
-            </p>
-          )}
-        </div>
-
-        {(showCharCount || maxLength !== undefined) && (
-          <span
-            className={cn(
-              'text-2xs tabular-nums transition-colors shrink-0',
-              maxLength && currentLength >= maxLength
-                ? 'text-danger font-semibold'
-                : 'text-text-subtle'
-            )}
-          >
-            {currentLength}
-            {maxLength !== undefined && ` / ${maxLength}`}
-          </span>
-        )}
-      </div>
-    </div>
+    </FormControlShell>
   )
 }

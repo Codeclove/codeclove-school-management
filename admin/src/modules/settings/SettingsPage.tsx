@@ -89,7 +89,7 @@ const TABS: TabDefinition[] = [
   { id: 'sms_notifications',    label: __( 'SMS Alerts', 'codeclove-school-management' ),        icon: Smartphone,    pro: true },
   { id: 'whatsapp_notifications', label: __( 'WhatsApp Alerts', 'codeclove-school-management' ), icon: MessageCircle, pro: true },
   { id: 'in_app_notifications', label: __( 'In-App Alerts', 'codeclove-school-management' ),     icon: Bell,          pro: true },
-  { id: 'shortcodes',           label: __( 'Shortcodes', 'codeclove-school-management' ),        icon: CodeIcon      },
+  { id: 'shortcodes',           label: __( 'Pages & Shortcodes', 'codeclove-school-management' ), icon: CodeIcon      },
   { id: 'system',               label: __( 'System', 'codeclove-school-management' ),            icon: Server        },
   { id: 'activity_log',         label: __( 'Activity Log', 'codeclove-school-management' ),      icon: History,    pro: true },
 ]
@@ -164,13 +164,16 @@ export default function SettingsPage() {
   const onSubmit = async (data: CodeCloveSettings) => {
     setSaveStatus('saving')
     try {
-      await updateSettingsMutation.mutateAsync(data)
+      // ShortcodesTab persists page mappings atomically via /settings/pages/*.
+      const patchPayload = { ...data }
+      delete patchPayload.pages
+      const updated = await updateSettingsMutation.mutateAsync(patchPayload)
       setSaveStatus('idle')
       toast.success(__( 'Settings saved successfully!', 'codeclove-school-management' ))
-      const isRtl = Boolean(data.localization?.rtl)
+      const isRtl = Boolean(updated.localization?.rtl)
       document.documentElement.dir = isRtl ? 'rtl' : 'ltr'
       if (globalThis.window?.CodeCloveConfig) globalThis.window.CodeCloveConfig.rtl = isRtl
-      reset(data) // reset dirty state to new values
+      reset(updated) // reset dirty state to authoritative server state
     } catch (err: unknown) {
       setSaveStatus('error')
       const msg = (err as Error)?.message || __( 'Failed to save settings.', 'codeclove-school-management' )
@@ -403,17 +406,21 @@ export default function SettingsPage() {
           { label: __( 'Settings', 'codeclove-school-management' ) },
           { label: currentTab?.label ?? __( 'General Settings', 'codeclove-school-management' ) },
         ]}
-        description={__( 'Manage education presets, dynamic labels, admissions, onboarding, and system configurations.', 'codeclove-school-management' )}
+        description={__( 'Configure school-wide modules and defaults.', 'codeclove-school-management' )}
         actions={
-          activeTab !== 'activity_log' ? (
+          activeTab !== 'activity_log' &&
+          activeTab !== 'shortcodes' &&
+          !isDirty &&
+          saveStatus === 'idle' ? (
             <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleSubmit(onSubmit, onFormError)}
-              disabled={saveStatus === 'saving'}
-              className="gap-2 shadow-md font-semibold text-xs animate-glow"
+              className="gap-1.5 font-medium text-xs"
             >
-              {saveStatus === 'saving' ? <Spinner size="xs" /> : <Save size={14} />}
-              {saveStatus === 'saving' ? __( 'Saving...', 'codeclove-school-management' ) : __( 'Save Settings', 'codeclove-school-management' )}
+              <Save size={13} />
+              {__( 'Save Settings', 'codeclove-school-management' )}
             </Button>
           ) : undefined
         }
@@ -421,9 +428,9 @@ export default function SettingsPage() {
 
       <form onSubmit={handleSubmit(onSubmit, onFormError)} className="flex flex-col md:flex-row gap-6 items-start">
         {/* ── Sidebar nav ────────────────────────────────────────────── */}
-        <div className="w-full md:w-56 flex-shrink-0">
-          <Card className="p-2 md:sticky md:top-6 border-border shadow-sm">
-            <nav className="space-y-0.5">
+        <div className="w-full md:w-56 flex-shrink-0 md:sticky md:top-0">
+          <Card className="p-1.5 md:p-2 border-border shadow-sm">
+            <nav className="flex md:flex-col overflow-x-auto md:overflow-visible gap-1 md:gap-0.5">
               {visibleTabs.map((tab) => {
                 const isProLocked = !isPro && tab.pro
                 const upgradeHref = isProLocked
@@ -437,10 +444,10 @@ export default function SettingsPage() {
                     onClick={() => handleTabChange(tab.id)}
                     data-pro-upgrade={upgradeHref}
                     className={cn(
-                      'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs transition-all duration-150 text-start font-medium select-none',
+                      'shrink-0 md:w-full flex items-center gap-2 md:gap-2.5 px-3 py-2 md:py-2.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 text-start font-medium select-none',
                       activeTab === tab.id
                         ? 'bg-brand-dim text-brand font-semibold shadow-2xs'
-                        : 'text-text-muted hover:text-text hover:bg-bg-subtle/50'
+                        : 'text-text-muted hover:text-text hover:bg-hover-bg'
                     )}
                   >
                     <tab.icon
@@ -461,7 +468,13 @@ export default function SettingsPage() {
         </div>
 
         {/* ── Tab content ────────────────────────────────────────────── */}
-        <div key={activeTab} className="flex-1 min-w-0 space-y-6 w-full animate-slide-up">
+        <div
+          key={activeTab}
+          className={cn(
+            'flex-1 min-w-0 space-y-6 w-full animate-slide-up',
+            (isDirty || saveStatus === 'saving') && 'pb-20'
+          )}
+        >
           {activeTab === 'general'      && <GeneralTab register={register} control={control} setValue={setValue} />}
           {activeTab === 'education'    && (
             <EducationTab
@@ -491,6 +504,7 @@ export default function SettingsPage() {
               register={register}
               control={control}
               watch={watch}
+              setValue={setValue}
             />
           )}
           {activeTab === 'shortcodes'   && <ShortcodesTab settings={settings} />}

@@ -486,12 +486,12 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
       },
       {
         id: 'settings-shortcodes',
-        title: 'Settings: Shortcodes',
-        subtitle: 'Review public WordPress shortcodes for online forms and embedding pages',
+        title: 'Settings: Pages & Shortcodes',
+        subtitle: 'Create, link, and manage WordPress pages and public shortcodes',
         category: 'Settings',
         to: `${ROUTES.SETTINGS}?tab=shortcodes`,
         icon: Settings,
-        keywords: 'shortcodes settings wordpress frontend pages public embed form keys php',
+        keywords: 'shortcodes settings wordpress frontend pages public embed form portal slug create link',
       },
       {
         id: 'settings-system',

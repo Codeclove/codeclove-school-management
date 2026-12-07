@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { useController, type Control } from 'react-hook-form'
 import { DatePicker } from '@/components/ui/DatePicker'
-import { cn } from '@/lib/utils'
+import { FormControlShell } from './FormControlShell'
+import { getFieldA11y } from './form-utils'
 
 export interface FormDatePickerProps {
   /** Form field key path */
@@ -79,11 +80,13 @@ export function FormDatePicker({
 
   const errorMessage = error ?? fieldError?.message
 
-  // Generate deterministic accessible IDs
-  const pickerId = id || `form-datepicker-${name.replace(/[.[\]]/g, '-')}`
-  const errorId = `${pickerId}-error`
-  const hintId = `${pickerId}-hint`
-  const describedBy = errorMessage ? errorId : hint ? hintId : undefined
+  const { id: pickerId, errorId, hintId, describedBy } = getFieldA11y(
+    'datepicker',
+    name,
+    id,
+    Boolean(errorMessage),
+    Boolean(hint)
+  )
 
   // Bridge incoming date value (Date object, full ISO timestamp, or YYYY-MM-DD) to YYYY-MM-DD string
   const dateValue = React.useMemo(() => {
@@ -111,21 +114,18 @@ export function FormDatePicker({
   }
 
   return (
-    <div className={cn('space-y-1 min-w-0', fullWidth && 'col-span-full', className)}>
-      {label && (
-        <label
-          htmlFor={pickerId}
-          className={cn('block text-sm font-medium text-text leading-tight', labelClassName)}
-        >
-          {label}
-          {required && (
-            <span className="text-danger ms-0.5" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
+    <FormControlShell
+      id={pickerId}
+      label={label}
+      required={required}
+      errorMessage={errorMessage}
+      errorId={errorId}
+      hintContent={hint}
+      hintId={hintId}
+      fullWidth={fullWidth}
+      className={className}
+      labelClassName={labelClassName}
+    >
       <DatePicker
         id={pickerId}
         name={field.name}
@@ -143,18 +143,6 @@ export function FormDatePicker({
         aria-invalid={!!errorMessage}
         aria-describedby={describedBy}
       />
-
-      {errorMessage && (
-        <p id={errorId} role="alert" className="text-2xs text-danger leading-tight mt-1">
-          {errorMessage}
-        </p>
-      )}
-
-      {!errorMessage && hint && (
-        <p id={hintId} className="text-2xs text-text-muted leading-normal mt-1">
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormControlShell>
   )
 }

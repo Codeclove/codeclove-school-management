@@ -25,6 +25,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { cn, getPortalContainer } from '@/lib/utils'
 import { __, sprintf } from '@/lib/i18n'
+import { controlSurfaceClass, isControlInvalid } from './input-utils'
 import type { SelectOption } from './Select'
 
 export interface ComboboxOption extends SelectOption {
@@ -55,6 +56,7 @@ export interface ComboboxProps {
   'aria-invalid'?: boolean | 'true' | 'false'
   'aria-describedby'?: string
   'aria-label'?: string
+  'aria-labelledby'?: string
 }
 
 export function Combobox({
@@ -76,6 +78,7 @@ export function Combobox({
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
   'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: ComboboxProps) {
   const generatedId = useId()
   const comboboxId = propId || `cc-combobox-${generatedId}`
@@ -268,7 +271,7 @@ export function Combobox({
     }
   }
 
-  const isError = Boolean(error || ariaInvalid === true || ariaInvalid === 'true')
+  const isError = isControlInvalid(error, ariaInvalid)
   const activeOptionDomId =
     open && highlightedIndex >= 0 && flatFilteredOptions[highlightedIndex]
       ? `${listboxId}-opt-${highlightedIndex}`
@@ -295,17 +298,13 @@ export function Combobox({
           aria-controls={listboxId}
           aria-invalid={isError ? true : undefined}
           aria-describedby={ariaDescribedBy}
-          aria-label={ariaLabel || (!selectedOption?.label ? placeholder : undefined)}
+          aria-label={ariaLabel || (!ariaLabelledBy && !selectedOption?.label ? placeholder : undefined)}
+          aria-labelledby={ariaLabelledBy}
           onKeyDown={handleTriggerKeyDown}
           title={triggerDisplay}
           className={cn(
             'flex h-8 w-full items-center justify-between gap-2 rounded px-3 text-sm min-w-0 [&>span]:truncate [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2 [&>span]:text-start whitespace-nowrap',
-            'bg-bg-surface border border-border shadow-xs transition-all duration-100 text-text outline-none focus:outline-none focus:ring-offset-0 focus-visible:ring-offset-0',
-            open
-              ? 'border-brand ring-2 ring-brand-dim'
-              : isError
-                ? 'border-danger focus:ring-danger focus-visible:ring-1 focus-visible:ring-danger'
-                : 'hover:border-border-strong focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand-dim',
+            controlSurfaceClass(isError, open),
             'disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
             !selectedOption?.label && 'text-text-subtle',
             className

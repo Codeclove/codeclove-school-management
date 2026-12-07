@@ -254,6 +254,16 @@ export interface FinanceSettings {
   min_partial_amount: number
 }
 
+export type ShortcodePageKey =
+  | 'portal'
+  | 'inquiry_form'
+  | 'admission_form'
+  | 'application_status'
+  | 'staff_application_form'
+  | 'staff_application_status'
+
+export type PageSettings = Record<ShortcodePageKey, number>
+
 export interface CodeCloveSettings {
   schema_version: string
   plugin_version: string
@@ -270,6 +280,7 @@ export interface CodeCloveSettings {
   payment_gateways?: PaymentGatewaysSettings
   payment_methods?: CounterPaymentMethodsSettings
   finance?: FinanceSettings
+  pages?: PageSettings
 }
 
 export interface CountryPreset {
@@ -536,6 +547,163 @@ export function usePurgeTrash() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.settings.trashStats() })
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all })
+    },
+  })
+}
+
+// ─── Shortcode Pages ──────────────────────────────────────────────────────────
+
+export interface WpPageOption {
+  id: number
+  title: string
+  slug: string
+  status: string
+  permalink: string
+}
+
+export interface ShortcodePageSummary {
+  id: number
+  title: string
+  slug: string
+  status: string
+  permalink: string
+}
+
+export interface LinkedShortcodePage extends ShortcodePageSummary {
+  parent_id: number
+  edit_url: string
+  has_shortcode: boolean
+  using_page_builder: boolean
+  is_front_page: boolean
+  is_posts_page: boolean
+  is_password_protected: boolean
+}
+
+export interface ShortcodePageWarning {
+  code: string
+  message: string
+  tab?: string
+}
+
+export interface ShortcodePageItem {
+  key: ShortcodePageKey
+  section: 'portal' | 'admissions' | 'careers'
+  shortcode: string
+  code: string
+  label: string
+  description: string
+  default_title: string
+  default_slug: string
+  feature_enabled: boolean
+  linked_page: LinkedShortcodePage | null
+  discovered_page: ShortcodePageSummary | null
+  trashed_page: ShortcodePageSummary | null
+  warnings: ShortcodePageWarning[]
+}
+
+export interface ShortcodePagesOverview {
+  items: ShortcodePageItem[]
+  pages: WpPageOption[]
+  total_wp_pages: number
+  has_more_pages: boolean
+  pages_map: PageSettings
+  portal_url: string
+  can_publish: boolean
+  can_edit_pages: boolean
+  can_manage_pages: boolean
+  summary: {
+    total: number
+    configured: number
+    published: number
+    missing: number
+  }
+}
+
+export interface CreateShortcodePagesParams {
+  key?: ShortcodePageKey | 'all'
+  status?: 'publish' | 'draft'
+  title?: string
+  slug?: string
+  adopt_existing?: boolean
+  force_new?: boolean
+}
+
+export interface CreateShortcodePagesResult {
+  action?: 'created' | 'adopted_existing' | 'already_linked'
+  page_id?: number
+  slug_suffixed?: boolean
+  created_count?: number
+  adopted_count?: number
+  skipped_count?: number
+  results?: Record<string, { action: string; page_id: number; slug_suffixed: boolean }>
+  overview: ShortcodePagesOverview
+}
+
+export interface UpdateShortcodePageParams {
+  key: ShortcodePageKey
+  action: 'link' | 'unlink' | 'update_slug' | 'publish' | 'restore' | 'append_shortcode'
+  page_id?: number
+  slug?: string
+  title?: string
+  status?: 'publish' | 'draft'
+}
+
+export interface UpdateShortcodePageResult {
+  action: string
+  overview: ShortcodePagesOverview
+}
+
+function syncShortcodePagesOverviewCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  overview: ShortcodePagesOverview
+) {
+  queryClient.setQueryData(queryKeys.settings.pages(), overview)
+  queryClient.setQueryData<CodeCloveSettings | undefined>(queryKeys.settings.detail(), (prev) =>
+    prev ? { ...prev, pages: overview.pages_map } : prev
+  )
+  if (globalThis.window?.CodeCloveConfig && overview.portal_url) {
+    globalThis.window.CodeCloveConfig.portalUrl = overview.portal_url
+  }
+}
+
+export function useShortcodePages() {
+  return useQuery<ShortcodePagesOverview, Error>({
+    queryKey: queryKeys.settings.pages(),
+    queryFn: async () => {
+      const res = await api.get<ShortcodePagesOverview>('settings/pages')
+      return res.data
+    },
+  })
+}
+
+export async function searchShortcodePages(search: string): Promise<WpPageOption[]> {
+  const query = encodeURIComponent(search.trim())
+  const res = await api.get<{ pages: WpPageOption[] }>(`settings/pages/search?search=${query}`)
+  return res.data.pages
+}
+
+export function useCreateShortcodePages() {
+  const queryClient = useQueryClient()
+  return useMutation<CreateShortcodePagesResult, Error, CreateShortcodePagesParams>({
+    mutationFn: async (params) => {
+      const res = await api.post<CreateShortcodePagesResult>('settings/pages/create', params)
+      return res.data
+    },
+    onSuccess: (data) => {
+      syncShortcodePagesOverviewCache(queryClient, data.overview)
+    },
+  })
+}
+
+export function useUpdateShortcodePage() {
+  const queryClient = useQueryClient()
+  return useMutation<UpdateShortcodePageResult, Error, UpdateShortcodePageParams>({
+    mutationFn: async ({ key, ...body }) => {
+      const res = await api.patch<UpdateShortcodePageResult>(`settings/pages/${key}`, body)
+      return res.data
+    },
+    onSuccess: (data) => {
+      syncShortcodePagesOverviewCache(queryClient, data.overview)
     },
   })
 }

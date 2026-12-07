@@ -94,6 +94,12 @@ export function calculateDurationText(startTime?: string | null, endTime?: strin
   return `${mins}m`
 }
 
+function buildTimeOptions(current: string): string[] {
+  const set = new Set(TIME_OPTIONS)
+  if (current.includes(':')) set.add(current)
+  return Array.from(set).sort()
+}
+
 /**
  * Add minutes to a 24-hour HH:mm string
  */
@@ -150,17 +156,8 @@ export const TimeRangePicker = React.forwardRef<HTMLButtonElement, TimeRangePick
     const hasSlot = Boolean(safeStart && safeEnd && !isInvalid)
 
     // Dynamic options ensuring current values are always available
-    const startOptions = React.useMemo(() => {
-      const set = new Set(TIME_OPTIONS)
-      if (safeStart && safeStart.includes(':')) set.add(safeStart)
-      return Array.from(set).sort()
-    }, [safeStart])
-
-    const endOptions = React.useMemo(() => {
-      const set = new Set(TIME_OPTIONS)
-      if (safeEnd && safeEnd.includes(':')) set.add(safeEnd)
-      return Array.from(set).sort()
-    }, [safeEnd])
+    const startOptions = React.useMemo(() => buildTimeOptions(safeStart), [safeStart])
+    const endOptions = React.useMemo(() => buildTimeOptions(safeEnd), [safeEnd])
 
     // Formatted label for trigger display
     const triggerLabel = React.useMemo(() => {
@@ -224,7 +221,7 @@ export const TimeRangePicker = React.forwardRef<HTMLButtonElement, TimeRangePick
                 'w-full h-8 px-2.5 rounded border border-border shadow-xs text-start transition-colors flex items-center justify-between gap-1.5 outline-none select-none',
                 error || isInvalid
                   ? 'border-danger focus-visible:ring-2 focus-visible:ring-danger/20'
-                  : 'hover:border-border-strong focus-visible:ring-2 focus-visible:ring-brand',
+                  : 'hover:border-slate-400 dark:hover:border-border-strong focus-visible:ring-2 focus-visible:ring-brand',
                 disabled
                   ? 'bg-bg-elevated/50 text-text-muted/40 cursor-not-allowed pointer-events-none'
                   : 'bg-bg-surface text-text cursor-pointer hover:bg-hover-bg/40',
@@ -294,39 +291,27 @@ export const TimeRangePicker = React.forwardRef<HTMLButtonElement, TimeRangePick
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-3xs text-text-muted block mb-1 font-medium">
-                    {__('Start Time', 'codeclove-school-management')}
-                  </label>
-                  <select
-                    value={startTime || '09:00'}
-                    onChange={(e) => handleStartChange(e.target.value)}
-                    className="w-full h-8 px-2 text-xs font-mono rounded-lg border border-border bg-bg-surface text-text focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer"
-                  >
-                    {startOptions.map((t) => (
-                      <option key={t} value={t}>
-                        {formatTimeDisplay(t, is12Hours)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-3xs text-text-muted block mb-1 font-medium">
-                    {__('End Time', 'codeclove-school-management')}
-                  </label>
-                  <select
-                    value={endTime || '11:30'}
-                    onChange={(e) => handleEndChange(e.target.value)}
-                    className="w-full h-8 px-2 text-xs font-mono rounded-lg border border-border bg-bg-surface text-text focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer"
-                  >
-                    {endOptions.map((t) => (
-                      <option key={t} value={t}>
-                        {formatTimeDisplay(t, is12Hours)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {([
+                  { label: __('Start Time', 'codeclove-school-management'), value: startTime || '09:00', options: startOptions, onChange: handleStartChange },
+                  { label: __('End Time', 'codeclove-school-management'), value: endTime || '11:30', options: endOptions, onChange: handleEndChange },
+                ]).map((field) => (
+                  <div key={field.label}>
+                    <label className="text-3xs text-text-muted block mb-1 font-medium">
+                      {field.label}
+                    </label>
+                    <select
+                      value={field.value}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      className="w-full h-8 px-2 text-xs font-mono rounded-lg border border-border bg-bg-surface text-text focus:outline-none focus:ring-1 focus:ring-brand cursor-pointer"
+                    >
+                      {field.options.map((t) => (
+                        <option key={t} value={t}>
+                          {formatTimeDisplay(t, is12Hours)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
               </div>
 
               {isInvalid && (

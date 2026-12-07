@@ -125,7 +125,7 @@ export const NotificationBell: React.FC = () => {
           </div>
 
           {/* Notification Items List */}
-          <div className="max-h-[440px] overflow-y-auto divide-y divide-border/60 border-t-0 portal-scrollbar overscroll-contain pb-0.5">
+          <div className="max-h-[440px] overflow-y-auto divide-y divide-border/60 border-t-0 overscroll-contain pb-0.5">
             {notifications.length === 0 ? (
               <div className="py-10 px-4 text-center">
                 <div className="w-10 h-10 rounded-xl bg-bg-surface border border-border text-text-subtle flex items-center justify-center mx-auto mb-2.5">

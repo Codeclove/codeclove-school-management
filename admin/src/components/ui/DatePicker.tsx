@@ -365,7 +365,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
                 month_caption: 'flex h-8 w-full items-center justify-center px-9',
                 dropdowns: 'flex h-8 items-center justify-center gap-1.5',
                 dropdown_root:
-                  'relative inline-flex h-8 items-center rounded-md border border-border bg-bg-surface px-2.5 text-xs font-semibold text-text shadow-xs hover:bg-hover-bg hover:border-border-strong transition-colors cursor-pointer',
+                  'relative inline-flex h-8 items-center rounded-md border border-border bg-bg-surface px-2.5 text-xs font-semibold text-text shadow-xs hover:bg-hover-bg hover:border-slate-400 dark:hover:border-border-strong transition-colors cursor-pointer',
                 dropdown: 'absolute inset-0 w-full h-full opacity-0 cursor-pointer',
                 caption_label:
                   'flex h-8 items-center gap-1 text-xs font-semibold text-text select-none',

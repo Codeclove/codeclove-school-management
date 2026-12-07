@@ -10,6 +10,7 @@ import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
 import { cn } from '@/lib/utils'
 import { __ } from '@/lib/i18n'
+import { getNestedErrorMessage } from './form-utils'
 
 export interface AddressFieldNames {
   address?: string
@@ -102,23 +103,8 @@ export function AddressFields<TFieldValues extends FieldValues = FieldValues>({
     [names]
   )
 
-  const getErrorMessage = (fieldName: string): string | undefined => {
-    if (!effectiveErrors) return undefined
-    const parts = fieldName.split('.')
-    let current: unknown = effectiveErrors
-    for (const part of parts) {
-      if (current == null || typeof current !== 'object' || !(part in current)) {
-        return undefined
-      }
-      const record: Record<string, unknown> = current as Record<string, unknown>
-      current = record[part]
-    }
-    if (current && typeof current === 'object' && 'message' in current) {
-      const msg = current.message
-      return typeof msg === 'string' ? msg : undefined
-    }
-    return undefined
-  }
+  const getErrorMessage = (fieldName: string) =>
+    getNestedErrorMessage(effectiveErrors, fieldName)
 
   const isRequired = (key: keyof AddressFieldNames): boolean => {
     if (typeof required === 'boolean') return required

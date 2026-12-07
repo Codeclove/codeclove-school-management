@@ -1,6 +1,5 @@
 import * as React from 'react'
 import {
-  useFormContext,
   type UseFormRegister,
   type FieldValues,
   type FieldPath,
@@ -9,6 +8,8 @@ import { Eye, EyeOff } from 'lucide-react'
 import { Input, type InputProps } from '@/components/ui/Input'
 import { cn } from '@/lib/utils'
 import { __ } from '@/lib/i18n'
+import { FormControlShell } from './FormControlShell'
+import { getFieldA11y, useRegisteredField } from './form-utils'
 
 export interface FormInputProps<TFieldValues extends FieldValues = FieldValues>
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name' | 'type'> {
@@ -67,31 +68,20 @@ export function FormInput<TFieldValues extends FieldValues = FieldValues>({
   id,
   ...props
 }: FormInputProps<TFieldValues>) {
-  const formContext = useFormContext<TFieldValues>()
-  const register = propRegister ?? formContext?.register
-  const formState = formContext?.formState
-  const getFieldState = formContext?.getFieldState
-
-  // Retrieve field error from form context (supports dotted paths)
-  const fieldState = getFieldState ? getFieldState(name as unknown as FieldPath<TFieldValues>, formState) : undefined
-  const contextError =
-    fieldState?.error?.message ??
-    (formState?.errors
-      ? name.split('.').reduce<unknown>((acc, key) => (acc && typeof acc === 'object' && key in acc ? (acc as Record<string, unknown>)[key] : undefined), formState.errors as unknown)
-      : undefined)
-  const errorMessage = error ?? (contextError && typeof contextError === 'object' && 'message' in contextError && typeof contextError.message === 'string' ? contextError.message : typeof contextError === 'string' ? contextError : undefined)
+  const { errorMessage, registeredProps } = useRegisteredField(name, propRegister, disabled, error)
   const hintContent = description ?? hint
 
-  // Password visibility toggle state
   const [showPassword, setShowPassword] = React.useState(false)
   const isPassword = type === 'password'
   const resolvedType = isPassword ? (showPassword ? 'text' : 'password') : type
 
-  // Generate deterministic accessible IDs
-  const inputId = id || `form-input-${name.replace(/[.[\]]/g, '-')}`
-  const errorId = `${inputId}-error`
-  const hintId = `${inputId}-hint`
-  const describedBy = errorMessage ? errorId : hintContent ? hintId : undefined
+  const { id: inputId, errorId, hintId, describedBy } = getFieldA11y(
+    'input',
+    name,
+    id,
+    Boolean(errorMessage),
+    Boolean(hintContent)
+  )
 
   const passwordToggleElement = isPassword && !rightElement ? (
     <button
@@ -105,28 +95,20 @@ export function FormInput<TFieldValues extends FieldValues = FieldValues>({
   ) : null
 
   const resolvedRightElement = rightElement || passwordToggleElement
-  const registeredProps = register
-    ? typeof register === 'function'
-      ? (register as (name: string, opts?: unknown) => Record<string, unknown>)(name, { disabled })
-      : {}
-    : {}
 
   return (
-    <div className={cn('space-y-1 min-w-0', fullWidth && 'col-span-full', className)}>
-      {label && (
-        <label
-          htmlFor={inputId}
-          className={cn('block text-sm font-medium text-text leading-tight', labelClassName)}
-        >
-          {label}
-          {required && (
-            <span className="text-danger ms-0.5" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
+    <FormControlShell
+      id={inputId}
+      label={label}
+      required={required}
+      errorMessage={errorMessage}
+      errorId={errorId}
+      hintContent={hintContent}
+      hintId={hintId}
+      fullWidth={fullWidth}
+      className={className}
+      labelClassName={labelClassName}
+    >
       <div className="relative">
         {leftIcon && (
           <div className="absolute inset-y-0 start-0 ps-2.5 flex items-center pointer-events-none text-text-subtle">
@@ -159,18 +141,6 @@ export function FormInput<TFieldValues extends FieldValues = FieldValues>({
           </div>
         )}
       </div>
-
-      {errorMessage && (
-        <p id={errorId} role="alert" className="text-2xs text-danger leading-tight mt-1">
-          {errorMessage}
-        </p>
-      )}
-
-      {!errorMessage && hintContent && (
-        <p id={hintId} className="text-2xs text-text-muted leading-normal mt-1">
-          {hintContent}
-        </p>
-      )}
-    </div>
+    </FormControlShell>
   )
 }

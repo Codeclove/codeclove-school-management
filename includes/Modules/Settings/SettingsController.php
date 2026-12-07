@@ -32,6 +32,7 @@ final class SettingsController extends BaseController {
 	private PresetsService $presets;
 	private SettingsValidator $validator;
 	private SystemReportService $report_service;
+	private ShortcodePagesService $pages_service;
 
 	/**
 	 * Constructor.
@@ -41,6 +42,7 @@ final class SettingsController extends BaseController {
 		$this->presets        = new PresetsService();
 		$this->validator      = new SettingsValidator();
 		$this->report_service = new SystemReportService( $this->repository );
+		$this->pages_service  = new ShortcodePagesService( $this->repository );
 	}
 
 	/**
@@ -163,6 +165,62 @@ final class SettingsController extends BaseController {
 					'methods'             => 'POST',
 					'callback'            => [ $this, 'purge_trash' ],
 					'permission_callback' => function ( WP_REST_Request $request ): bool { return $this->can( 'settings.manage', $request ); },
+				],
+			]
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/settings/pages',
+			[
+				[
+					'methods'             => 'GET',
+					'callback'            => [ $this, 'get_shortcode_pages' ],
+					'permission_callback' => function ( WP_REST_Request $request ): bool { return $this->can( 'settings.manage', $request ); },
+				],
+			]
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/settings/pages/search',
+			[
+				[
+					'methods'             => 'GET',
+					'callback'            => [ $this, 'search_shortcode_pages' ],
+					'permission_callback' => function ( WP_REST_Request $request ): bool { return $this->can( 'settings.manage', $request ); },
+					'args'                => [
+						'search' => [
+							'required'          => false,
+							'type'              => 'string',
+							'default'           => '',
+							'sanitize_callback' => 'sanitize_text_field',
+						],
+					],
+				],
+			]
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/settings/pages/create',
+			[
+				[
+					'methods'             => 'POST',
+					'callback'            => [ $this, 'create_shortcode_pages' ],
+					'permission_callback' => fn( WP_REST_Request $request ) => $this->can_manage_wp_pages( $request, 'publish_pages' ),
+				],
+			]
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/settings/pages/(?P<key>[a-z_]+)',
+			[
+				[
+					'methods'             => 'PATCH',
+					'callback'            => [ $this, 'update_shortcode_page' ],
+					'permission_callback' => fn( WP_REST_Request $request ) => $this->can_manage_wp_pages( $request, 'edit_pages' ),
 				],
 			]
 		);
@@ -491,6 +549,97 @@ final class SettingsController extends BaseController {
 		] );
 	}
 
+	/**
+	 * Returns overview state for all shortcode pages and selectable WordPress pages.
+	 */
+	public function get_shortcode_pages( WP_REST_Request $request ): WP_REST_Response {
+		return $this->success( $this->pages_service->get_overview() );
+	}
+
+	/**
+	 * Searches selectable WordPress pages for large sites.
+	 */
+	public function search_shortcode_pages( WP_REST_Request $request ): WP_REST_Response {
+		$search = sanitize_text_field( (string) ( $request->get_param( 'search' ) ?? '' ) );
+		return $this->success( [
+			'pages' => $this->pages_service->search_pages( $search ),
+		] );
+	}
+
+	/**
+	 * Creates one or all missing WordPress pages for CodeClove shortcodes.
+	 */
+	public function create_shortcode_pages( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$params = $request->get_json_params();
+		if ( [] === $params || array_is_list( $params ) ) {
+			$params = [];
+		}
+
+		$key    = sanitize_key( (string) ( $params['key'] ?? 'all' ) );
+		$status = sanitize_key( (string) ( $params['status'] ?? 'publish' ) );
+
+		if ( 'all' === $key || '' === $key ) {
+			$result = $this->pages_service->create_missing_pages( $status );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			AuditLogger::log(
+				'settings.pages_created',
+				[
+					'mode'          => 'bulk',
+					'created_count' => $result['created_count'] ?? 0,
+					'adopted_count' => $result['adopted_count'] ?? 0,
+				]
+			);
+
+			return $this->success( $result );
+		}
+
+		$result = $this->pages_service->create_page( $key, $params );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		AuditLogger::log(
+			'settings.pages_created',
+			[
+				'mode'    => 'single',
+				'key'     => $key,
+				'action'  => $result['action'] ?? 'created',
+				'page_id' => $result['page_id'] ?? 0,
+			]
+		);
+
+		return $this->success( $result );
+	}
+
+	/**
+	 * Updates a shortcode page mapping or underlying WordPress page properties.
+	 */
+	public function update_shortcode_page( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$key    = sanitize_key( (string) $request->get_param( 'key' ) );
+		$params = $request->get_json_params();
+		if ( [] === $params || array_is_list( $params ) ) {
+			return $this->error( 'invalid_body', __( 'Request body must be a JSON object.', 'codeclove-school-management' ), 400 );
+		}
+
+		$result = $this->pages_service->update_page_mapping( $key, $params );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		AuditLogger::log(
+			'settings.page_updated',
+			[
+				'key'    => $key,
+				'action' => $result['action'] ?? '',
+			]
+		);
+
+		return $this->success( $result );
+	}
+
 
 	/**
 	 * Returns changed top-level setting sections without logging sensitive values.
@@ -511,6 +660,23 @@ final class SettingsController extends BaseController {
 		}
 
 		return $changed;
+	}
+
+	/**
+	 * Checks CodeClove settings permission plus the required WordPress page capability.
+	 */
+	private function can_manage_wp_pages( WP_REST_Request $request, string $wp_cap ): bool|WP_Error {
+		if ( ! $this->can( 'settings.manage', $request ) ) {
+			return false;
+		}
+		if ( ! current_user_can( $wp_cap ) ) {
+			return new WP_Error(
+				'codeclove_wp_page_cap_required',
+				__( 'WordPress page permissions are required to manage site pages.', 'codeclove-school-management' ),
+				[ 'status' => 403 ]
+			);
+		}
+		return true;
 	}
 
 	/**

@@ -5,7 +5,7 @@
  * date ranges, and term counts. Admins can create, edit, delete, or
  * manage terms within a session.
  */
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -46,7 +46,8 @@ import { AcademicsNav } from './components/AcademicsNav'
 import { useTableState } from '@/lib/useTableState'
 import { useDebounce } from '@/lib/useDebounce'
 import { __, sprintf } from '@/lib/i18n'
-import { calculateTermSplits } from './academic-utils'
+import { useSettings } from '@/api/settings'
+import { calculateTermSplits, getDefaultSessionValues } from './academic-utils'
 
 // ─── Status config helper ───────────────────────────────────────────────────
 
@@ -352,44 +353,82 @@ function SessionModal({
   const toast = useToast()
   const { getLabel } = useLabels()
   const sessionLabelSingular = getLabel('academic_session', false, __( 'Academic Session', 'codeclove-school-management' ))
+  const termLabelPlural = getLabel('academic_term', true, __( 'Terms', 'codeclove-school-management' )).toLowerCase()
+  const unitLabelPlural = getLabel('academic_unit', true, __( 'Classes', 'codeclove-school-management' )).toLowerCase()
+
+  const { data: settings } = useSettings()
+  const { data: latestSessions } = useSessions({ per_page: 1 }, { enabled: open && !session })
+  const latestSession = latestSessions?.data?.[0] ?? null
+  const eduSettings = settings?.education_system
+  const defaultTermsCount = eduSettings?.default_number_terms ?? 3
 
   const createMutation = useCreateSession()
   const updateMutation = useUpdateSession()
   const [errorMsg, setErrorMsg] = useState('')
+  const wasOpenRef = useRef(false)
+  const userEditedRef = useRef(false)
 
   const {
     register,
     handleSubmit,
     control,
     reset,
-    setValue,
-    watch,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<SessionFormValues>({
     resolver: zodResolver(sessionSchema),
     defaultValues: { status: 'draft' },
   })
 
   useEffect(() => {
-    if (open) {
+    if (open && isDirty) {
+      userEditedRef.current = true
+    }
+  }, [open, isDirty])
+
+  useEffect(() => {
+    const justOpened = open && !wasOpenRef.current
+    wasOpenRef.current = open
+
+    if (!open) {
+      userEditedRef.current = false
+      return
+    }
+
+    if (justOpened) {
+      userEditedRef.current = false
       setErrorMsg('')
-      if (session) {
+    }
+
+    if (session) {
+      if (justOpened) {
         reset({
           name:       session.name,
           start_date: session.start_date,
           end_date:   session.end_date,
           status:     session.status,
         })
-      } else {
-        reset({
-          name:       '',
-          start_date: '',
-          end_date:   '',
-          status:     'draft',
-        })
       }
+      return
     }
-  }, [session, open, reset])
+
+    // In create mode, pre-fill immediately on open and refine if settings/sessions settle before user edits.
+    if (justOpened || !userEditedRef.current) {
+      reset(
+        getDefaultSessionValues({
+          startMonth: eduSettings?.academic_year_start_month,
+          endMonth: eduSettings?.academic_year_end_month,
+          latestSession,
+        })
+      )
+    }
+  }, [
+    session,
+    open,
+    eduSettings?.academic_year_start_month,
+    eduSettings?.academic_year_end_month,
+    latestSession,
+    reset,
+  ])
 
   const handleClose = () => {
     reset()
@@ -427,19 +466,26 @@ function SessionModal({
   }
 
   const isPending  = createMutation.isPending || updateMutation.isPending
-  const statusValue = watch('status')
   const statusConfig = useMemo(() => getStatusConfig(), [])
+
+  let modalDescription = sprintf( __( 'Create a new %s. You can add terms after creation.', 'codeclove-school-management' ), sessionLabelSingular.toLowerCase() )
+  if (session) {
+    modalDescription = sprintf( __( 'Edit %s details.', 'codeclove-school-management' ), sessionLabelSingular.toLowerCase() )
+  } else if (defaultTermsCount > 0) {
+    modalDescription = sprintf(
+      __( 'Pre-filled from Academic Setup. Auto-creates %1$d %2$s and %3$s.', 'codeclove-school-management' ),
+      defaultTermsCount,
+      termLabelPlural,
+      unitLabelPlural
+    )
+  }
 
   return (
     <Modal
       open={open}
       onOpenChange={(o) => { if (!o) handleClose() }}
       title={session ? sprintf( __( 'Edit %s', 'codeclove-school-management' ), sessionLabelSingular ) : sprintf( __( 'New %s', 'codeclove-school-management' ), sessionLabelSingular )}
-      description={
-        session
-          ? sprintf( __( 'Edit %s details.', 'codeclove-school-management' ), sessionLabelSingular.toLowerCase() )
-          : sprintf( __( 'Create a new %s. You can add terms after creation.', 'codeclove-school-management' ), sessionLabelSingular.toLowerCase() )
-      }
+      description={modalDescription}
       size="lg"
     >
       <form onSubmit={handleSubmit(onSubmit, onFormError)} className="space-y-4">
@@ -499,13 +545,19 @@ function SessionModal({
         </div>
 
         <FormField label={__( 'Status', 'codeclove-school-management' )} error={errors.status?.message} required>
-          <Select
-            value={statusValue}
-            onValueChange={(v) => setValue('status', v as SessionFormValues['status'])}
-            options={SESSION_STATUSES.map((s) => ({
-              value: s,
-              label: statusConfig[s]?.label ?? s,
-            }))}
+          <Controller
+            name="status"
+            control={control}
+            render={({ field }) => (
+              <Select
+                value={field.value}
+                onValueChange={(v) => field.onChange(v as SessionFormValues['status'])}
+                options={SESSION_STATUSES.map((s) => ({
+                  value: s,
+                  label: statusConfig[s]?.label ?? s,
+                }))}
+              />
+            )}
           />
         </FormField>
 
@@ -742,7 +794,7 @@ function ManageTermsModal({
         {(isAdding || editingId !== null) && (
           <div className="p-4 rounded-xl bg-bg-surface border border-border space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border/80">
-              <p className="text-xs font-semibold text-text uppercase tracking-wider">
+              <p className="text-sm font-semibold text-text">
                 {editingId
                   ? sprintf( __( 'Edit %s', 'codeclove-school-management' ), termLabelSingular )
                   : sprintf( __( 'Add %s', 'codeclove-school-management' ), termLabelSingular )}

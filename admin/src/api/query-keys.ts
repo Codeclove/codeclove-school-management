@@ -198,6 +198,7 @@ export const queryKeys = {
     presets: () => [...queryKeys.settings.all, 'presets'] as const,
     health: () => [...queryKeys.settings.all, 'health'] as const,
     trashStats: () => [...queryKeys.settings.all, 'trash-stats'] as const,
+    pages: () => [...queryKeys.settings.all, 'pages'] as const,
   },
   presets: {
     all: ['codeclove', 'settings', 'presets'] as const,

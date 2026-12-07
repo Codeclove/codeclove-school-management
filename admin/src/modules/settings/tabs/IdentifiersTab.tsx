@@ -1,13 +1,15 @@
-/** Tab: Identifiers — settings section for auto-generated ID formats and reset rules per entity type */
+/**
+ * Tab: Identifiers — auto-generated ID formats, numbering sequences, and live previews.
+ */
 
 import { useMemo } from 'react'
 import { Hash } from 'lucide-react'
 import type { UseFormRegister, Control, Path } from 'react-hook-form'
 import { useWatch } from 'react-hook-form'
-import type { CodeCloveSettings } from '@/api/settings'
+import type { CodeCloveSettings, IdentifierSettings } from '@/api/settings'
 import { FormGroupHeader, FormInput, FormSelect } from '../components/SettingsFormPrimitives'
 import { Card } from '@/components/ui'
-import { __ } from '@/lib/i18n'
+import { __, sprintf } from '@/lib/i18n'
 
 type Register = UseFormRegister<CodeCloveSettings>
 
@@ -17,32 +19,31 @@ interface IdentifiersTabProps {
 }
 
 export function IdentifiersTab({ register, control }: IdentifiersTabProps) {
-  const reloadOptions = useMemo(() => [
-    { value: 'none',   label: __( 'Never Reset (Continuous)', 'codeclove-school-management' ) },
-    { value: 'yearly', label: __( 'Reset Yearly', 'codeclove-school-management' ) },
+  const resetOptions = useMemo(() => [
+    { value: 'none',   label: __( 'Continuous', 'codeclove-school-management' ) },
+    { value: 'yearly', label: __( 'Yearly', 'codeclove-school-management' ) },
   ], [])
 
   const separatorOptions = useMemo(() => [
-    { value: '',    label: __( 'None (Concatenated)', 'codeclove-school-management' ) },
-    { value: '-',   label: __( 'Hyphen (-)', 'codeclove-school-management' ) },
-    { value: '/',   label: __( 'Slash (/)', 'codeclove-school-management' ) },
-    { value: '_',   label: __( 'Underscore (_)', 'codeclove-school-management' ) },
-    { value: '.',   label: __( 'Dot (.)', 'codeclove-school-management' ) },
+    { value: '',  label: __( 'None', 'codeclove-school-management' ) },
+    { value: '-', label: __( 'Hyphen (-)', 'codeclove-school-management' ) },
+    { value: '/', label: __( 'Slash (/)', 'codeclove-school-management' ) },
+    { value: '_', label: __( 'Underscore (_)', 'codeclove-school-management' ) },
+    { value: '.', label: __( 'Dot (.)', 'codeclove-school-management' ) },
   ], [])
 
   // Keys must match the IdentifierSettings interface in api/settings.ts
-  const idTypes = useMemo<Array<{ key: string; label: string }>>(() => [
-    { key: 'student_number',        label: __( 'Student Number', 'codeclove-school-management' ) },
-    { key: 'staff_member',          label: __( 'Staff Member ID', 'codeclove-school-management' ) },
-    { key: 'admission_number',      label: __( 'Admission Number', 'codeclove-school-management' ) },
-    { key: 'admission_application', label: __( 'Admission Application', 'codeclove-school-management' ) },
-    { key: 'staff_application',     label: __( 'Staff Application', 'codeclove-school-management' ) },
-    { key: 'roll_number',           label: __( 'Roll Number', 'codeclove-school-management' ) },
-    { key: 'invoice_number',        label: __( 'Invoice Number', 'codeclove-school-management' ) },
-    { key: 'payment_number',        label: __( 'Payment Number', 'codeclove-school-management' ) },
+  const idTypes = useMemo<Array<{ key: keyof IdentifierSettings; label: string; prefixPlaceholder: string }>>(() => [
+    { key: 'student_number',        label: __( 'Student Number', 'codeclove-school-management' ),        prefixPlaceholder: 'STU' },
+    { key: 'staff_member',          label: __( 'Staff Member ID', 'codeclove-school-management' ),       prefixPlaceholder: 'EMP' },
+    { key: 'admission_number',      label: __( 'Admission Number', 'codeclove-school-management' ),      prefixPlaceholder: 'ADM' },
+    { key: 'admission_application', label: __( 'Admission Application', 'codeclove-school-management' ), prefixPlaceholder: 'APP' },
+    { key: 'staff_application',     label: __( 'Staff Application', 'codeclove-school-management' ),     prefixPlaceholder: 'STFAPP' },
+    { key: 'roll_number',           label: __( 'Roll Number', 'codeclove-school-management' ),           prefixPlaceholder: __( 'Optional', 'codeclove-school-management' ) },
+    { key: 'invoice_number',        label: __( 'Invoice Number', 'codeclove-school-management' ),        prefixPlaceholder: 'INV' },
+    { key: 'payment_number',        label: __( 'Payment Number', 'codeclove-school-management' ),        prefixPlaceholder: 'PAY' },
   ], [])
 
-  // Watch active values of all identifiers configurations
   const formValues = useWatch({
     control,
     name: 'identifiers',
@@ -50,95 +51,108 @@ export function IdentifiersTab({ register, control }: IdentifiersTabProps) {
 
   const year = new Date().getFullYear()
 
-  // Dynamic preview generator based on active form state
-  const getPreview = (key: string) => {
-    const config = (formValues as unknown as Record<string, { prefix?: string; separator?: string; year_token?: string; sequence_padding?: number; next_number?: number } | undefined>)?.[key]
+  const getPreview = (key: keyof IdentifierSettings) => {
+    const config = formValues?.[key]
     if (!config) return '—'
 
-    const prefix = config.prefix ?? ''
-    const separator = config.separator ?? ''
-    const yearToken = config.year_token ?? ''
-    const padding = config.sequence_padding ?? 4
-    const nextNum = config.next_number ?? 1
+    const parsedNext = Number(config.next_number)
+    const nextNum = Number.isFinite(parsedNext) && parsedNext >= 1 ? Math.trunc(parsedNext) : 1
+    const parsedPadding = Number(config.sequence_padding)
+    const padding =
+      Number.isFinite(parsedPadding) && parsedPadding >= 1
+        ? Math.min(10, Math.trunc(parsedPadding))
+        : 4
 
-    const numStr = String(nextNum).padStart(Number(padding), '0')
-    const yearStr = yearToken
-      ? yearToken.replace('{YYYY}', String(year)).replace('{YY}', String(year).slice(-2))
-      : ''
+    const yearStr = (config.year_token ?? '')
+      .replace(/\{YYYY\}/g, String(year))
+      .replace(/\{YY\}/g, String(year).slice(-2))
+    const numStr = String(nextNum).padStart(padding, '0')
 
-    // Match the backend IdentifierService filter logic
-    const parts = [prefix, yearStr, numStr].filter(Boolean)
-    return parts.join(separator)
+    return [config.prefix ?? '', yearStr, numStr]
+      .filter(Boolean)
+      .join(config.separator ?? '')
   }
 
   return (
     <div className="space-y-6 w-full">
-      <Card className="p-5 space-y-5">
+      <Card className="p-6 space-y-4">
         <FormGroupHeader
-          title={__( 'ID Format Configuration', 'codeclove-school-management' )}
-          description={__( 'Define prefix, separator, year token, starting number, padding, and reset rule for each auto-generated identifier.', 'codeclove-school-management' )}
+          title={__( 'Identifier Formats', 'codeclove-school-management' )}
+          description={__( 'Configure prefixes, separators, {YYYY}/{YY} year tokens, numbering, and reset rules.', 'codeclove-school-management' )}
           icon={Hash}
         />
 
-        <div className="space-y-3">
-          {idTypes.map(({ key, label }) => (
-            <div
-              key={key}
-              className="border border-border rounded-lg p-4 bg-bg-surface/50"
-            >
-              <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-3">
-                {label}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-                <FormInput
-                  label={__( 'Prefix', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.prefix` as Path<CodeCloveSettings>}
-                  register={register}
-                  placeholder={__( 'e.g. ADM', 'codeclove-school-management' )}
-                />
-                <FormSelect
-                  label={__( 'Separator', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.separator` as Path<CodeCloveSettings>}
-                  register={register}
-                  options={separatorOptions}
-                />
-                <FormInput
-                  label={__( 'Year Token', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.year_token` as Path<CodeCloveSettings>}
-                  register={register}
-                  placeholder={__( 'e.g. {YYYY}', 'codeclove-school-management' )}
-                />
-                <FormInput
-                  label={__( 'Start Number', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.next_number` as Path<CodeCloveSettings>}
-                  register={register}
-                  type="number"
-                  placeholder="1"
-                />
-                <FormInput
-                  label={__( 'Seq. Padding', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.sequence_padding` as Path<CodeCloveSettings>}
-                  register={register}
-                  type="number"
-                  placeholder="4"
-                />
-                <FormSelect
-                  label={__( 'Reset Rule', 'codeclove-school-management' )}
-                  name={`identifiers.${key}.reset_rule` as Path<CodeCloveSettings>}
-                  register={register}
-                  options={reloadOptions}
-                />
-              </div>
+        <div className="border border-border rounded-lg overflow-hidden bg-bg-surface divide-y divide-border">
+          {idTypes.map(({ key, label, prefixPlaceholder }) => {
+            const preview = getPreview(key)
+            return (
+              <div
+                key={key}
+                className="px-4 py-3.5 space-y-2.5 hover:bg-hover-bg/40 transition-colors duration-100"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="text-sm font-semibold text-text leading-tight">
+                    {label}
+                  </h4>
+                  <span
+                    className="font-mono text-xs font-medium text-brand bg-brand-dim px-2 py-0.5 rounded border border-brand/15 tabular-nums shrink-0"
+                    title={__( 'Next generated ID preview', 'codeclove-school-management' )}
+                    aria-label={sprintf( __( '%1$s preview: %2$s', 'codeclove-school-management' ), label, preview )}
+                  >
+                    {preview}
+                  </span>
+                </div>
 
-              {/* Reactive Live Preview Badge */}
-              <div className="mt-3 flex items-center justify-between bg-bg-surface border border-border rounded px-3 py-1.5 text-xs text-text-muted">
-                <span className="font-medium text-text-subtle">{__( 'Generated ID Preview:', 'codeclove-school-management' )}</span>
-                <span className="font-mono font-bold text-brand bg-brand-dim/30 px-2.5 py-0.5 rounded border border-brand/10 tracking-wider">
-                  {getPreview(key)}
-                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <FormInput
+                    label={__( 'Prefix', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.prefix` as Path<CodeCloveSettings>}
+                    register={register}
+                    placeholder={prefixPlaceholder}
+                    inputClassName="font-mono"
+                  />
+                  <FormSelect
+                    label={__( 'Separator', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.separator` as Path<CodeCloveSettings>}
+                    register={register}
+                    options={separatorOptions}
+                  />
+                  <FormInput
+                    label={__( 'Year Token', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.year_token` as Path<CodeCloveSettings>}
+                    register={register}
+                    placeholder="{YYYY}"
+                    inputClassName="font-mono"
+                  />
+                  <FormInput
+                    label={__( 'Next Number', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.next_number` as Path<CodeCloveSettings>}
+                    register={register}
+                    type="number"
+                    min={1}
+                    placeholder="1"
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <FormInput
+                    label={__( 'Digits', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.sequence_padding` as Path<CodeCloveSettings>}
+                    register={register}
+                    type="number"
+                    min={1}
+                    max={10}
+                    placeholder="4"
+                    inputClassName="font-mono tabular-nums"
+                  />
+                  <FormSelect
+                    label={__( 'Reset Rule', 'codeclove-school-management' )}
+                    name={`identifiers.${key}.reset_rule` as Path<CodeCloveSettings>}
+                    register={register}
+                    options={resetOptions}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </Card>
     </div>

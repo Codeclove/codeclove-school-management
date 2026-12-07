@@ -1,17 +1,23 @@
 import * as React from 'react'
-import { useController, type Control } from 'react-hook-form'
+import {
+  useController,
+  type Control,
+  type FieldPath,
+  type FieldValues,
+} from 'react-hook-form'
 import {
   Select,
   type SelectOption,
   type SelectGroup,
 } from '@/components/ui/Select'
-import { cn } from '@/lib/utils'
+import { FormControlShell } from './FormControlShell'
+import { getFieldA11y } from './form-utils'
 
-export interface FormSelectProps {
+export interface FormSelectProps<TFieldValues extends FieldValues = FieldValues> {
   /** Form field key path */
-  name: string
+  name: FieldPath<TFieldValues> | string
   /** Optional react-hook-form control (defaults to context from FormProvider) */
-  control?: Control<any>
+  control?: Control<TFieldValues>
   /** Visible label text */
   label?: React.ReactNode
   /** Flat list of selectable options */
@@ -56,7 +62,7 @@ export interface FormSelectProps {
  * Bridges value and onValueChange cleanly with Radix Select primitive while enforcing
  * WCAG AA label and error accessibility.
  */
-export function FormSelect({
+export function FormSelect<TFieldValues extends FieldValues = FieldValues>({
   name,
   control,
   label,
@@ -78,19 +84,24 @@ export function FormSelect({
   autoSearchThreshold,
   searchPlaceholder,
   emptyText,
-}: FormSelectProps) {
+}: FormSelectProps<TFieldValues>) {
   const {
     field,
     fieldState: { error: fieldError },
-  } = useController({ name, control })
+  } = useController({
+    name: name as unknown as FieldPath<TFieldValues>,
+    control,
+  })
 
   const errorMessage = error ?? fieldError?.message
 
-  // Generate deterministic accessible IDs
-  const selectId = id || `form-select-${name.replace(/[.[\]]/g, '-')}`
-  const errorId = `${selectId}-error`
-  const hintId = `${selectId}-hint`
-  const describedBy = errorMessage ? errorId : hint ? hintId : undefined
+  const { id: selectId, labelId, errorId, hintId, describedBy } = getFieldA11y(
+    'select',
+    name,
+    id,
+    Boolean(errorMessage),
+    Boolean(hint)
+  )
 
   // Bridge string/number/null value to Radix Select's expected string | undefined
   const selectValue =
@@ -104,21 +115,19 @@ export function FormSelect({
   }
 
   return (
-    <div className={cn('space-y-1 min-w-0', fullWidth && 'col-span-full', className)}>
-      {label && (
-        <label
-          htmlFor={selectId}
-          className={cn('block text-sm font-medium text-text leading-tight', labelClassName)}
-        >
-          {label}
-          {required && (
-            <span className="text-danger ms-0.5" aria-hidden="true">
-              *
-            </span>
-          )}
-        </label>
-      )}
-
+    <FormControlShell
+      id={selectId}
+      labelId={labelId}
+      label={label}
+      required={required}
+      errorMessage={errorMessage}
+      errorId={errorId}
+      hintContent={hint}
+      hintId={hintId}
+      fullWidth={fullWidth}
+      className={className}
+      labelClassName={labelClassName}
+    >
       <Select
         id={selectId}
         name={field.name}
@@ -137,19 +146,8 @@ export function FormSelect({
         emptyText={emptyText}
         aria-invalid={!!errorMessage}
         aria-describedby={describedBy}
+        aria-labelledby={label ? labelId : undefined}
       />
-
-      {errorMessage && (
-        <p id={errorId} role="alert" className="text-2xs text-danger leading-tight mt-1">
-          {errorMessage}
-        </p>
-      )}
-
-      {!errorMessage && hint && (
-        <p id={hintId} className="text-2xs text-text-muted leading-normal mt-1">
-          {hint}
-        </p>
-      )}
-    </div>
+    </FormControlShell>
   )
 }

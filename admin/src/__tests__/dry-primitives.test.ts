@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { QUERY_KEYS } from '../lib/constants'
 import { resolveBadgeVariant, StatCard } from '../components/ui'
 import { getStatusVariant } from '../modules/finance/finance-utils'
-import { calculateTermSplits } from '../modules/academics/academic-utils'
+import { calculateTermSplits, getDefaultSessionValues } from '../modules/academics/academic-utils'
 
 describe('Code Consistency & DRY Primitives', () => {
   describe('Finance Query Keys Consistency', () => {
@@ -121,6 +121,74 @@ describe('Code Consistency & DRY Primitives', () => {
         expect(item.start_date >= '2027-04-01').toBe(true)
         expect(item.end_date <= '2028-03-31').toBe(true)
       }
+    })
+  })
+
+  describe('Academic Year Pre-fill (getDefaultSessionValues)', () => {
+    it('computes Apr–Mar span for current cycle when no previous session exists', () => {
+      const decResult = getDefaultSessionValues({
+        startMonth: 4,
+        endMonth: 3,
+        now: new Date('2026-12-07T12:00:00'),
+      })
+      expect(decResult).toEqual({
+        name: '2026–2027',
+        start_date: '2026-04-01',
+        end_date: '2027-03-31',
+        status: 'draft',
+      })
+
+      const febResult = getDefaultSessionValues({
+        startMonth: 4,
+        endMonth: 3,
+        now: new Date('2027-02-15T12:00:00'),
+      })
+      expect(febResult).toEqual({
+        name: '2026–2027',
+        start_date: '2026-04-01',
+        end_date: '2027-03-31',
+        status: 'draft',
+      })
+    })
+
+    it('advances cleanly to the next cycle after the latest existing session', () => {
+      const next = getDefaultSessionValues({
+        startMonth: 4,
+        endMonth: 3,
+        latestSession: { start_date: '2026-04-01', end_date: '2027-03-31' },
+      })
+      expect(next).toEqual({
+        name: '2027–2028',
+        start_date: '2027-04-01',
+        end_date: '2028-03-31',
+        status: 'draft',
+      })
+    })
+
+    it('handles single-calendar-year cycles and leap-year February end months', () => {
+      const janDec = getDefaultSessionValues({
+        startMonth: 1,
+        endMonth: 12,
+        latestSession: { start_date: '2026-01-01', end_date: '2026-12-31' },
+      })
+      expect(janDec).toEqual({
+        name: '2027',
+        start_date: '2027-01-01',
+        end_date: '2027-12-31',
+        status: 'draft',
+      })
+
+      const leapFeb = getDefaultSessionValues({
+        startMonth: 3,
+        endMonth: 2,
+        now: new Date('2027-06-01T12:00:00'),
+      })
+      expect(leapFeb).toEqual({
+        name: '2027–2028',
+        start_date: '2027-03-01',
+        end_date: '2028-02-29',
+        status: 'draft',
+      })
     })
   })
 })

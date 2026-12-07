@@ -78,8 +78,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             ? 'border-danger peer-focus-visible:ring-danger'
             : checked || indeterminate
               ? 'bg-brand border-brand text-text-inverted'
-              : 'bg-bg-surface border-border group-hover:border-border-strong',
-          disabled && 'opacity-60 cursor-not-allowed',
+              : 'bg-bg-surface border-border group-hover:border-slate-400 dark:group-hover:border-border-strong',
+          disabled && 'bg-bg-base opacity-60 cursor-not-allowed',
           className
         )}
       >

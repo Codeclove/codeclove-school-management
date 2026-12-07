@@ -60,16 +60,21 @@ describe('Typography & View Scale System', () => {
 })
 
 describe('Color Contrast WCAG 2.2 AA Compliance', () => {
-  it('light mode text and semantic tokens must achieve >= 4.5:1 contrast against surface', () => {
+  it('light mode text and semantic tokens must achieve >= 4.5:1 contrast against surface and canvas', () => {
     const surface = extractCssVar(rootBlock, '--bg-surface') || '#ffffff'
+    const canvas = extractCssVar(rootBlock, '--bg-base') || '#f1f5f9'
     const textSubtle = extractCssVar(rootBlock, '--text-subtle')
     const success = extractCssVar(rootBlock, '--success')
     const warning = extractCssVar(rootBlock, '--warning')
+    const danger = extractCssVar(rootBlock, '--danger')
     const info = extractCssVar(rootBlock, '--info')
 
     expect(getContrastRatio(textSubtle, surface), `text-subtle ${textSubtle} vs ${surface}`).toBeGreaterThanOrEqual(4.5)
+    expect(getContrastRatio(textSubtle, canvas), `text-subtle ${textSubtle} vs ${canvas}`).toBeGreaterThanOrEqual(4.5)
     expect(getContrastRatio(success, surface), `success ${success} vs ${surface}`).toBeGreaterThanOrEqual(4.5)
     expect(getContrastRatio(warning, surface), `warning ${warning} vs ${surface}`).toBeGreaterThanOrEqual(4.5)
+    expect(getContrastRatio(danger, surface), `danger ${danger} vs ${surface}`).toBeGreaterThanOrEqual(4.5)
+    expect(getContrastRatio(danger, canvas), `danger ${danger} vs ${canvas}`).toBeGreaterThanOrEqual(4.5)
     expect(getContrastRatio(info, surface), `info ${info} vs ${surface}`).toBeGreaterThanOrEqual(4.5)
   })
 
@@ -150,6 +155,19 @@ describe('Color Contrast WCAG 2.2 AA Compliance', () => {
         getContrastRatio(brand, surface),
         `${preset} brand ${brand} vs ${surface} must pass WCAG AA >= 4.5:1`
       ).toBeGreaterThanOrEqual(4.5)
+
+      // Also verify brand text over its 8% --brand-dim surface (e.g. active nav tabs & badges)
+      const r = parseInt(brand.slice(1, 3), 16)
+      const g = parseInt(brand.slice(3, 5), 16)
+      const b = parseInt(brand.slice(5, 7), 16)
+      const dimHex = `#${[r, g, b]
+        .map((c) => Math.round(c * 0.08 + 255 * 0.92).toString(16).padStart(2, '0'))
+        .join('')}`
+      expect(
+        getContrastRatio(brand, dimHex),
+        `${preset} brand ${brand} vs brand-dim ${dimHex} must pass WCAG AA >= 4.5:1`
+      ).toBeGreaterThanOrEqual(4.5)
+
       expect(
         getContrastRatio(brandRing, surface),
         `${preset} brand-ring ${brandRing} vs ${surface} must pass WCAG AA focus boundary >= 3.0:1`
@@ -161,6 +179,7 @@ describe('Color Contrast WCAG 2.2 AA Compliance', () => {
     const portalRootMatch = portalCss.match(/#codeclove-portal-root\s*\{([^{}]*--bg-base[^{}]*)\}/)
     const portalRoot = portalRootMatch && portalRootMatch[1] ? portalRootMatch[1] : ''
     const tokensToVerify = [
+      '--bg-base',
       '--border',
       '--border-subtle',
       '--border-strong',

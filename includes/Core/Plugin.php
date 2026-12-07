@@ -179,6 +179,9 @@ final class Plugin {
 		add_filter( 'plugin_action_links_' . $basename, [ $this, 'add_plugin_action_links' ] );
 		add_filter( 'network_admin_plugin_action_links_' . $basename, [ $this, 'add_plugin_action_links' ] );
 
+		// Label assigned CodeClove shortcode pages in WordPress Admin -> Pages list.
+		add_filter( 'display_post_states', [ $this, 'add_shortcode_page_states' ], 10, 2 );
+
 		// Voluntary deactivation feedback survey on plugins.php (Free edition only).
 		$is_pro = defined( 'CODECLOVE_IS_PRO' ) && CODECLOVE_IS_PRO;
 		if ( ! $is_pro ) {
@@ -283,6 +286,40 @@ final class Plugin {
 		$merged = array_merge( $custom_actions, $actions );
 
 		return (array) apply_filters( 'codeclove_plugin_action_links', $merged, $is_pro );
+	}
+
+	/**
+	 * Appends CodeClove page role badges in the WordPress Admin Pages list table.
+	 *
+	 * @param array<string, string> $post_states Existing post state labels.
+	 * @param \WP_Post              $post        Current post object.
+	 * @return array<string, string>
+	 */
+	public function add_shortcode_page_states( array $post_states, \WP_Post $post ): array {
+		if ( 'page' !== $post->post_type || 'trash' === $post->post_status ) {
+			return $post_states;
+		}
+
+		$settings  = get_option( 'codeclove_settings', [] );
+		$pages_map = is_array( $settings ) && is_array( $settings['pages'] ?? null ) ? $settings['pages'] : [];
+		if ( [] === $pages_map ) {
+			return $post_states;
+		}
+
+		$definitions = \CodeClove\Modules\Settings\ShortcodePagesService::get_definitions();
+		$labels      = [];
+
+		foreach ( $definitions as $key => $def ) {
+			if ( (int) ( $pages_map[ $key ] ?? 0 ) === $post->ID ) {
+				$labels[] = $def['state_label'];
+			}
+		}
+
+		if ( [] !== $labels ) {
+			$post_states['codeclove_page'] = implode( ', ', $labels );
+		}
+
+		return $post_states;
 	}
 	/**
 	 * Initializes plugin components and textdomain.

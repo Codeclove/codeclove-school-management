@@ -126,50 +126,87 @@ if ( ! function_exists( 'codeclove_user_can' ) ) {
 	}
 }
 
-if ( ! function_exists( 'codeclove_get_portal_url' ) ) {
+if ( ! function_exists( 'codeclove_get_page_url' ) ) {
 	/**
-	 * Resolves the public URL for the CodeClove Student & Parent Portal.
+	 * Resolves the public URL for a CodeClove shortcode page key.
 	 *
-	 * Checks filters, published pages containing the [codeclove_portal] shortcode
-	 * or portal meta, common slugs, and falls back to a clean permalink.
+	 * Resolution priority:
+	 * 1. `codeclove_page_url` (and `codeclove_portal_url` for 'portal') filters
+	 * 2. Configured published page ID in `codeclove_settings['pages'][$key]`
+	 * 3. Published page matching `_codeclove_shortcode_key` postmeta or exact shortcode tag
+	 * 4. Published fallback slug (e.g. 'student-portal', 'portal' for portal)
 	 *
-	 * @return string Portal URL.
+	 * @param string $key Shortcode page key ('portal', 'inquiry_form', etc.).
+	 * @return string Live permalink, or empty string if unavailable.
 	 */
-	function codeclove_get_portal_url(): string {
-		$custom = apply_filters( 'codeclove_portal_url', null );
+	function codeclove_get_page_url( string $key ): string {
+		$key = sanitize_key( $key );
+		if ( 'portal' === $key ) {
+			$custom_portal = apply_filters( 'codeclove_portal_url', null );
+			if ( ! empty( $custom_portal ) ) {
+				return (string) $custom_portal;
+			}
+		}
+
+		$custom = apply_filters( 'codeclove_page_url', null, $key );
 		if ( ! empty( $custom ) ) {
 			return (string) $custom;
 		}
 
-		global $wpdb;
-		if ( isset( $wpdb->posts ) ) {
-			$page_id = (int) $wpdb->get_var(
-				"SELECT p.ID FROM {$wpdb->posts} p
-				 LEFT JOIN {$wpdb->postmeta} pm ON (p.ID = pm.post_id AND pm.meta_key = '_codeclove_shortcode_key')
-				 WHERE p.post_type = 'page'
-				   AND p.post_status = 'publish'
-				   AND (pm.meta_value = 'portal' OR p.post_content LIKE '%[codeclove_portal%')
-				 ORDER BY (pm.meta_value = 'portal') DESC, p.ID ASC
-				 LIMIT 1"
-			);
-
-			if ( $page_id > 0 ) {
-				$permalink = get_permalink( $page_id );
+		$settings      = get_option( 'codeclove_settings', [] );
+		$configured_id = is_array( $settings ) ? (int) ( $settings['pages'][ $key ] ?? 0 ) : 0;
+		if ( $configured_id > 0 ) {
+			$post = get_post( $configured_id );
+			if ( $post instanceof \WP_Post && 'page' === $post->post_type ) {
+				if ( 'publish' !== $post->post_status ) {
+					return '';
+				}
+				$permalink = get_permalink( $post->ID );
 				if ( ! empty( $permalink ) ) {
 					return $permalink;
 				}
 			}
 		}
 
-		// Fallback check for common page slugs if direct query yielded nothing.
-		foreach ( [ 'student-portal', 'portal' ] as $slug ) {
-			$page = get_page_by_path( $slug );
-			if ( $page && 'publish' === $page->post_status ) {
-				$permalink = get_permalink( $page->ID );
-				if ( ! empty( $permalink ) ) {
-					return $permalink;
+		if ( class_exists( '\CodeClove\Modules\Settings\ShortcodePagesService' ) ) {
+			$definitions = \CodeClove\Modules\Settings\ShortcodePagesService::get_definitions();
+			$def         = $definitions[ $key ] ?? null;
+			if ( is_array( $def ) ) {
+				$matched = \CodeClove\Modules\Settings\ShortcodePagesService::find_matching_page( $key, $def['shortcode'], false, true );
+				if ( $matched instanceof \WP_Post ) {
+					$permalink = get_permalink( $matched->ID );
+					if ( ! empty( $permalink ) ) {
+						return $permalink;
+					}
+				}
+
+				$slugs = 'portal' === $key ? [ 'student-portal', 'portal' ] : [ $def['default_slug'] ];
+				foreach ( $slugs as $slug ) {
+					$page = get_page_by_path( $slug );
+					if ( $page && 'publish' === $page->post_status ) {
+						$permalink = get_permalink( $page->ID );
+						if ( ! empty( $permalink ) ) {
+							return $permalink;
+						}
+					}
 				}
 			}
+		}
+
+		return '';
+	}
+}
+
+if ( ! function_exists( 'codeclove_get_portal_url' ) ) {
+	/**
+	 * Resolves the public URL for the CodeClove Student & Parent Portal.
+	 *
+	 * @return string Portal URL.
+	 */
+	function codeclove_get_portal_url(): string {
+		$url = codeclove_get_page_url( 'portal' );
+		if ( '' !== $url ) {
+			return $url;
 		}
 
 		return home_url( '/student-portal/' );

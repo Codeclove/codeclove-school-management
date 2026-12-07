@@ -4,7 +4,7 @@
  * Uses Tier 2 form suite components (@/components/ui/form) where possible,
  * with settings-module specific composites and adaptors.
  */
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   Controller,
   useController,
@@ -16,12 +16,14 @@ import {
   type UseFormRegister,
   type UseFormSetValue,
 } from 'react-hook-form'
-import { Plus, Trash2, Image, Upload, X, ChevronDown, type LucideIcon } from 'lucide-react'
+import { Plus, Trash2, Image, Upload, RotateCcw, ChevronDown, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Card, Spinner, Input } from '@/components/ui'
+import { controlSurfaceClass } from '@/components/ui/input-utils'
+import { FormSelect as Tier2FormSelect } from '@/components/ui/form/FormSelect'
 import { api } from '@/lib/api-client'
 import { useToast } from '@/lib/toast'
-import { __ } from '@/lib/i18n'
+import { __, sprintf } from '@/lib/i18n'
 
 // ─── Re-exports from Tier 2 Form Suite ─────────────────────────────────────────
 export { FormInput, type FormInputProps } from '@/components/ui/form/FormInput'
@@ -163,10 +165,8 @@ function FormSelectField<TFieldValues extends FieldValues = FieldValues>({
             onChange?.(e)
           }}
           className={cn(
-            'w-full h-8 ps-3 pe-8 rounded border bg-bg-surface text-sm text-text transition-colors duration-100 truncate appearance-none',
-            errorMessage
-              ? 'border-danger focus:ring-1 focus:ring-danger/50 focus:border-danger'
-              : 'border-border hover:border-border-strong focus:outline-none focus:ring-1 focus:ring-brand-ring focus:border-brand',
+            'w-full h-8 ps-3 pe-8 rounded text-sm truncate appearance-none',
+            controlSurfaceClass(Boolean(errorMessage)),
             'disabled:opacity-50 disabled:cursor-not-allowed',
             className
           )}
@@ -214,6 +214,24 @@ export function FormSelect<TFieldValues extends FieldValues = FieldValues>(
     return <FormSelectField {...props} fieldProps={reg} />
   }
 
+  const hasNumericOption = props.options.some((opt) => typeof opt.value === 'number')
+
+  if (effectiveControl && !props.onChange && !hasNumericOption) {
+    return (
+      <Tier2FormSelect
+        control={effectiveControl}
+        name={props.name}
+        label={props.label}
+        options={props.options.map((opt) => ({ value: String(opt.value), label: opt.label }))}
+        hint={props.description}
+        error={props.error}
+        required={props.required}
+        fullWidth={props.fullWidth}
+        className={props.className}
+      />
+    )
+  }
+
   if (effectiveControl) {
     return (
       <Controller
@@ -242,6 +260,7 @@ export interface StringListEditorProps<TFieldValues extends FieldValues = FieldV
   description?: string
   placeholder: string
   emptyText: string
+  embedded?: boolean
 }
 
 export function StringListEditor<TFieldValues extends FieldValues = FieldValues>({
@@ -251,6 +270,7 @@ export function StringListEditor<TFieldValues extends FieldValues = FieldValues>
   description,
   placeholder,
   emptyText,
+  embedded = false,
 }: StringListEditorProps<TFieldValues>) {
   const { field } = useController({
     control,
@@ -260,6 +280,7 @@ export function StringListEditor<TFieldValues extends FieldValues = FieldValues>
     ? (field.value as unknown[]).filter((v): v is string => typeof v === 'string')
     : []
   const [newValue, setNewValue] = useState('')
+  const inputId = useId()
 
   const addValue = () => {
     const v = newValue.trim()
@@ -272,17 +293,23 @@ export function StringListEditor<TFieldValues extends FieldValues = FieldValues>
     field.onChange(values.filter((_, idx) => idx !== i))
   }
 
-  return (
-    <Card className="p-6 space-y-4">
-      <div className="border-b border-border pb-4">
-        <h4 className="text-sm font-semibold text-text leading-tight">{title}</h4>
+  const body = (
+    <>
+      <div className={cn(!embedded && 'border-b border-border pb-4')}>
+        <label
+          htmlFor={inputId}
+          className={cn('block leading-tight text-text', embedded ? 'text-sm font-medium' : 'text-sm font-semibold')}
+        >
+          {title}
+        </label>
         {description && (
           <p className="text-2xs text-text-muted mt-1 leading-normal">{description}</p>
         )}
       </div>
-      <div className="space-y-3 pt-1">
+      <div className={cn('space-y-2.5', !embedded && 'pt-1')}>
         <div className="flex gap-2">
           <Input
+            id={inputId}
             type="text"
             value={newValue}
             onChange={(e) => setNewValue(e.target.value)}
@@ -295,35 +322,41 @@ export function StringListEditor<TFieldValues extends FieldValues = FieldValues>
             placeholder={placeholder}
             className="flex-1"
           />
-          <Button type="button" onClick={addValue} size="default">
+          <Button type="button" onClick={addValue} size="default" variant="secondary">
             <Plus size={14} />
             {__( 'Add', 'codeclove-school-management' )}
           </Button>
         </div>
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="flex flex-wrap gap-1.5">
           {values.map((v, i) => (
             <div
               key={`${v}-${i}`}
-              className="flex items-center gap-1.5 bg-brand-dim text-brand text-xs font-semibold px-2.5 py-1 rounded-lg border border-brand/10"
+              className="flex items-center gap-1.5 bg-brand-dim text-brand text-xs font-medium px-2.5 py-1 rounded-md border border-brand/15"
             >
               <span>{v}</span>
               <button
                 type="button"
                 onClick={() => removeValue(i)}
                 className="hover:text-brand-strong transition-colors p-0.5 rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-ring"
-                aria-label={`Remove ${v}`}
+                aria-label={sprintf( __( 'Remove %s', 'codeclove-school-management' ), v )}
               >
                 <Trash2 size={12} />
               </button>
             </div>
           ))}
           {values.length === 0 && (
-            <p className="text-2xs text-text-muted italic">{emptyText}</p>
+            <p className="text-xs text-text-muted italic">{emptyText}</p>
           )}
         </div>
       </div>
-    </Card>
+    </>
   )
+
+  if (embedded) {
+    return <div className="space-y-2.5">{body}</div>
+  }
+
+  return <Card className="p-6 space-y-4">{body}</Card>
 }
 
 // ─── FormMediaUpload ──────────────────────────────────────────────────────────
@@ -344,6 +377,7 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
   placeholder,
 }: FormMediaUploadProps<TFieldValues>) {
   const toast = useToast()
+  const inputRef = useRef<HTMLInputElement>(null)
   const value = useWatch({
     control,
     name: name as unknown as FieldPath<TFieldValues>,
@@ -359,6 +393,10 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
   }
 
   const previewUrl = value || defaultPreviewUrl
+  const isDefaultAsset =
+    !value ||
+    (Boolean(defaultPreviewUrl) && value === defaultPreviewUrl) ||
+    value.includes('/assets/defaults/')
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -378,33 +416,59 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
         )
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string'
-          ? err.message
-          : 'Failed to upload image'
+      let message = __( 'Failed to upload image.', 'codeclove-school-management' )
+      if (err instanceof Error) {
+        message = err.message
+      } else if (typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string') {
+        message = err.message
+      }
       toast.error(message)
     } finally {
       setIsUploading(false)
+      if (inputRef.current) {
+        inputRef.current.value = ''
+      }
     }
   }
 
-  const handleClearMedia = () => {
+  const handleResetMedia = () => {
     setValue(
       name as unknown as FieldPath<TFieldValues>,
-      '' as unknown as TFieldValues[FieldPath<TFieldValues>],
+      (defaultPreviewUrl || '') as unknown as TFieldValues[FieldPath<TFieldValues>],
       { shouldDirty: true, shouldValidate: true }
     )
   }
 
+  const renderPreview = () => {
+    if (isUploading) {
+      return (
+        <div className="w-14 h-14 rounded-lg border border-border bg-bg-surface flex items-center justify-center flex-shrink-0">
+          <Spinner size="sm" />
+        </div>
+      )
+    }
+    if (previewUrl) {
+      return (
+        <div className="w-14 h-14 rounded-lg border border-border bg-bg-surface overflow-hidden flex items-center justify-center flex-shrink-0 p-1.5">
+          <img src={previewUrl} alt={label} className="w-full h-full object-contain" />
+        </div>
+      )
+    }
+    return (
+      <div className="w-14 h-14 rounded-lg border border-dashed border-border bg-bg-surface flex items-center justify-center text-text-subtle flex-shrink-0">
+        <Image size={20} />
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-1">
-      <label htmlFor={`file-input-${name}`} className="block text-sm font-medium text-text">
+    <div className="space-y-1.5">
+      <label htmlFor={`file-input-${name}`} className="block text-sm font-medium text-text leading-tight">
         {label}
       </label>
       <div className="flex items-center gap-3">
         <input
+          ref={inputRef}
           type="file"
           accept="image/*"
           id={`file-input-${name}`}
@@ -412,69 +476,200 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
           onChange={handleFileChange}
           disabled={isUploading}
         />
-        {isUploading ? (
-          <div className="w-14 h-14 rounded-lg border border-border bg-bg-surface flex items-center justify-center flex-shrink-0">
-            <Spinner size="sm" />
-          </div>
-        ) : previewUrl ? (
-          <div className="relative group w-14 h-14 rounded-lg border border-border bg-bg-surface overflow-hidden flex items-center justify-center flex-shrink-0 p-1">
-            <img src={previewUrl} alt={label} className="w-full h-full object-contain" />
-            {value && (
-              <button
-                type="button"
-                onClick={handleClearMedia}
-                className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity flex items-center justify-center text-white focus:outline-none"
-                title={__( 'Remove image', 'codeclove-school-management' )}
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="w-14 h-14 rounded-lg border border-dashed border-border bg-bg-surface flex items-center justify-center text-text-subtle flex-shrink-0">
-            <Image size={20} />
-          </div>
-        )}
-        <div className="flex-1 flex flex-col gap-1.5 min-w-0">
-          {value ? (
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-2xs text-text-muted font-mono max-w-full flex-1 truncate">
-                {value.split('/').pop()}
-              </span>
-              <button
-                type="button"
-                onClick={() => document.getElementById(`file-input-${name}`)?.click()}
-                disabled={isUploading}
-                className="text-2xs text-brand hover:underline font-semibold flex-shrink-0"
-              >
-                {__( 'Change', 'codeclove-school-management' )}
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
+        {renderPreview()}
+
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              size="sm"
+              variant="secondary"
+              disabled={isUploading}
+              className="gap-1.5 text-xs"
+            >
+              <Upload size={12} />
+              {isDefaultAsset
+                ? __( 'Upload', 'codeclove-school-management' )
+                : __( 'Change', 'codeclove-school-management' )}
+            </Button>
+
+            {!isDefaultAsset && (
               <Button
                 type="button"
-                onClick={() => document.getElementById(`file-input-${name}`)?.click()}
+                onClick={handleResetMedia}
                 size="sm"
-                variant="secondary"
+                variant="ghost"
                 disabled={isUploading}
-                className="w-fit h-7 text-xs px-2.5"
+                className="gap-1 text-xs text-text-muted hover:text-text"
               >
-                <Upload size={12} className="me-1" />
-                {__( 'Choose Image', 'codeclove-school-management' )}
+                <RotateCcw size={12} />
+                {__( 'Reset', 'codeclove-school-management' )}
               </Button>
-              {defaultPreviewUrl && (
-                <span className="text-2xs text-text-subtle italic">
-                  {__( 'Using default fallback', 'codeclove-school-management' )}
-                </span>
-              )}
-            </div>
-          )}
-          <p className="text-2xs text-text-subtle truncate">
+            )}
+          </div>
+          <p className="text-xs text-text-muted truncate">
             {placeholder || __( 'PNG, JPG, or SVG.', 'codeclove-school-management' )}
           </p>
         </div>
       </div>
+    </div>
+  )
+}
+
+// ─── FormSwitch ───────────────────────────────────────────────────────────────
+
+export interface FormSwitchProps<TFieldValues extends FieldValues = FieldValues> {
+  control: Control<TFieldValues>
+  name: FieldPath<TFieldValues> | string
+  label: string
+}
+
+export function FormSwitch<TFieldValues extends FieldValues = FieldValues>({
+  control,
+  name,
+  label,
+}: FormSwitchProps<TFieldValues>) {
+  const { field } = useController({
+    name: name as unknown as FieldPath<TFieldValues>,
+    control,
+  })
+  const isChecked = Boolean(field.value)
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isChecked}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation()
+        field.onChange(!isChecked)
+      }}
+      className={cn(
+        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base',
+        isChecked
+          ? 'bg-brand'
+          : 'bg-border-strong hover:bg-text-subtle/50'
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 mt-1 ms-1',
+          isChecked ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
+        )}
+      />
+    </button>
+  )
+}
+
+// ─── ExpandableSettingItem ────────────────────────────────────────────────────
+
+export interface ExpandableSettingItemProps<TFieldValues extends FieldValues = FieldValues> {
+  title: React.ReactNode
+  description: React.ReactNode
+  isExpanded: boolean
+  isEnabled?: boolean
+  onToggleExpand: () => void
+  control: Control<TFieldValues>
+  switchName: FieldPath<TFieldValues> | string
+  switchLabel: string
+  expandLabel: string
+  collapseLabel: string
+  headerLeading?: React.ReactNode
+  headerMeta?: React.ReactNode
+  headerActions?: React.ReactNode
+  className?: string
+  wrapperProps?: React.HTMLAttributes<HTMLDivElement>
+  bodyClassName?: string
+  panelRef?: React.Ref<HTMLDivElement>
+  children: React.ReactNode
+}
+
+export function ExpandableSettingItem<TFieldValues extends FieldValues = FieldValues>({
+  title,
+  description,
+  isExpanded,
+  isEnabled = true,
+  onToggleExpand,
+  control,
+  switchName,
+  switchLabel,
+  expandLabel,
+  collapseLabel,
+  headerLeading,
+  headerMeta,
+  headerActions,
+  className,
+  wrapperProps,
+  bodyClassName,
+  panelRef,
+  children,
+}: ExpandableSettingItemProps<TFieldValues>) {
+  return (
+    <div
+      {...wrapperProps}
+      className={cn(
+        'rounded-lg bg-bg-elevated border overflow-hidden transition-colors duration-150',
+        'has-[[data-expand-trigger]:focus-visible]:ring-2 has-[[data-expand-trigger]:focus-visible]:ring-brand-ring has-[[data-expand-trigger]:focus-visible]:border-brand-border',
+        isExpanded
+          ? 'border-brand-border shadow-card-md'
+          : 'border-border shadow-xs',
+        className
+      )}
+    >
+      <div
+        className={cn(
+          'flex items-center justify-between gap-3 px-4 py-3.5 transition-colors',
+          isExpanded ? 'bg-brand-dim border-b border-border' : 'hover:bg-hover-bg'
+        )}
+      >
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          {headerLeading}
+          <button
+            type="button"
+            data-expand-trigger=""
+            aria-expanded={isExpanded}
+            onClick={onToggleExpand}
+            className="flex-1 min-w-0 flex items-center justify-between gap-3 text-start py-0.5 cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+          >
+            <span className={cn('min-w-0 space-y-0.5 transition-opacity', !isEnabled && !isExpanded && 'opacity-70')}>
+              <span className="block font-semibold text-sm text-text leading-tight">{title}</span>
+              <span className="block text-xs text-text-muted leading-normal truncate">{description}</span>
+            </span>
+            {headerMeta}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {headerActions}
+          <FormSwitch control={control} name={switchName} label={switchLabel} />
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? collapseLabel : expandLabel}
+            onClick={onToggleExpand}
+            className={cn(
+              'p-1 rounded transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-ring',
+              isExpanded
+                ? 'text-brand hover:bg-bg-surface'
+                : 'text-text-subtle hover:text-text hover:bg-bg-elevated'
+            )}
+          >
+            <ChevronDown
+              size={16}
+              className={cn('transition-transform duration-150', isExpanded && 'rotate-180')}
+            />
+          </button>
+        </div>
+      </div>
+
+      {isExpanded && (
+        <div ref={panelRef} className={cn('p-4 sm:p-5 bg-bg-elevated space-y-4', bodyClassName)}>
+          {children}
+        </div>
+      )}
     </div>
   )
 }

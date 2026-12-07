@@ -67,15 +67,21 @@ export function StatCard({
   children,
   footer,
 }: StatCardProps) {
+  const cardBaseClass = cn(
+    'rounded-xl bg-bg-elevated border border-border shadow-card',
+    compact ? 'flex items-center' : 'flex flex-col justify-between'
+  )
+  const interactiveClass = cn(
+    'transition-all duration-150',
+    clickable
+      ? 'cursor-pointer hover:border-border-strong hover:-translate-y-[1px] hover:shadow-card-md'
+      : 'hover:border-border-strong'
+  )
+
   if (loading) {
     if (compact) {
       return (
-        <div
-          className={cn(
-            'rounded-xl bg-bg-elevated border border-border p-3.5 flex items-center gap-3.5 shadow-card',
-            className
-          )}
-        >
+        <div className={cn(cardBaseClass, 'p-3.5 gap-3.5', className)}>
           <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
           <div className="space-y-1.5 flex-1">
             <Skeleton className="h-5 w-16" />
@@ -85,12 +91,7 @@ export function StatCard({
       )
     }
     return (
-      <div
-        className={cn(
-          'rounded-xl bg-bg-elevated border border-border p-4 sm:p-5 flex flex-col justify-between shadow-card',
-          className
-        )}
-      >
+      <div className={cn(cardBaseClass, 'p-4 sm:p-5', className)}>
         <div className="flex items-center justify-between gap-2 min-h-[2rem]">
           <Skeleton className="w-8 h-8 rounded-lg shrink-0" />
           <Skeleton className="w-12 h-5 rounded-full shrink-0" />
@@ -109,14 +110,7 @@ export function StatCard({
     return (
       <div
         onClick={onClick}
-        className={cn(
-          'rounded-xl bg-bg-elevated border border-border p-3 sm:p-3.5 flex items-center gap-3 shadow-card',
-          'transition-all duration-150',
-          clickable
-            ? 'cursor-pointer hover:border-border-strong hover:-translate-y-[1px] hover:shadow-card-md'
-            : 'hover:border-border-strong',
-          className
-        )}
+        className={cn(cardBaseClass, 'p-3 sm:p-3.5 gap-3', interactiveClass, className)}
       >
         {Icon && (
           <div
@@ -149,14 +143,7 @@ export function StatCard({
   return (
     <div
       onClick={onClick}
-      className={cn(
-        'group relative rounded-xl bg-bg-elevated border border-border p-4 sm:p-5 flex flex-col justify-between shadow-card',
-        'transition-all duration-150',
-        clickable
-          ? 'cursor-pointer hover:border-border-strong hover:shadow-card-md hover:-translate-y-[1px]'
-          : 'hover:border-border-strong',
-        className
-      )}
+      className={cn('group relative', cardBaseClass, 'p-4 sm:p-5', interactiveClass, className)}
     >
       <div>
         {/* ── Top row: icon (left) + badge/delta (right) ─────────────── */}

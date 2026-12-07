@@ -23,7 +23,7 @@
   --codeclove-view-scale: 100%;
 
   /* Backgrounds */
-  --bg-base:     #f4f6f9;   /* page canvas    */
+  --bg-base:     #f1f5f9;   /* page canvas    */
   --bg-surface:  #ffffff;   /* sidebar, panels*/
   --bg-elevated: #ffffff;   /* cards          */
   --bg-overlay:  #f8fafc;   /* menus, popovers*/
@@ -39,23 +39,23 @@
   --text-subtle:   #5b6b82;
   --text-inverted: #ffffff;
 
-  /* Brand — indigo-violet */
-  --brand:         #5e5bf2;
-  --brand-strong:  #4845d2;
-  --brand-dim:     rgba(94, 91, 242, 0.08);
-  --brand-border:  rgba(94, 91, 242, 0.22);
-  --brand-ring:    #4845d2;
+  /* Brand — indigo-violet (WCAG AA >= 4.5:1 even on --brand-dim) */
+  --brand:         #524ee6;
+  --brand-strong:  #433fd1;
+  --brand-dim:     rgba(82, 78, 230, 0.08);
+  --brand-border:  rgba(82, 78, 230, 0.24);
+  --brand-ring:    #433fd1;
 
-  /* Semantic — WCAG AA compliant on white */
+  /* Semantic — WCAG AA compliant on white & --bg-base */
   --success:        #15803d;
   --success-dim:    rgba(21, 128, 61, 0.08);
   --success-border: rgba(21, 128, 61, 0.22);
   --warning:        #b45309;
   --warning-dim:    rgba(180, 83, 9, 0.08);
   --warning-border: rgba(180, 83, 9, 0.22);
-  --danger:         #e11d48;
-  --danger-dim:     rgba(225, 29, 72, 0.08);
-  --danger-border:  rgba(225, 29, 72, 0.22);
+  --danger:         #d0173f;
+  --danger-dim:     rgba(208, 23, 63, 0.08);
+  --danger-border:  rgba(208, 23, 63, 0.24);
   --info:           #0369a1;
   --info-dim:       rgba(3, 105, 161, 0.08);
   --info-border:    rgba(3, 105, 161, 0.22);
@@ -83,18 +83,18 @@
   --status-present:       #15803d;
   --status-absent:        #b91c1c;
   --status-late:          #b45309;
-  /* Interactive hover bg (for use in dark: and components) */
+  /* Interactive hover & active states */
   --hover-bg:  rgba(0, 0, 0, 0.04);
   --active-bg: rgba(0, 0, 0, 0.06);
 
   /* Shadows */
-  --shadow-card:    0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-card-md: 0 4px 16px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
-  --shadow-modal:   0 20px 60px rgba(0,0,0,0.14), 0 0 0 1px rgba(0,0,0,0.06);
-  --shadow-ring:    0 0 0 3px rgba(99,102,241,0.28);
-  --shadow-glow:    0 0 24px rgba(99,102,241,0.16);
-  --shadow-sidebar: 1px 0 0 rgba(0,0,0,0.06);
-  --shadow-header:  0 1px 0 rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04);
+  --shadow-card:    0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-card-md: 0 4px 16px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-modal:   0 20px 60px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --shadow-ring:    0 0 0 3px rgba(82, 78, 230, 0.24);
+  --shadow-glow:    0 0 24px rgba(82, 78, 230, 0.16);
+  --shadow-sidebar: 1px 0 0 rgba(15, 23, 42, 0.06);
+  --shadow-header:  0 1px 0 rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.03);
 
   /* Shimmer gradient */
   --shimmer-from: #f1f5f9;
@@ -168,7 +168,7 @@
   --status-absent:        #f87171;
   --status-late:          #f59e0b;
 
-  /* Interactive hover */
+  /* Interactive hover & active states */
   --hover-bg:  rgba(255, 255, 255, 0.08);
   --active-bg: rgba(255, 255, 255, 0.12);
 
@@ -300,14 +300,6 @@
 /* ─────────────────────────────────────────────────────────────────────────── */
 
 @layer utilities {
-  /* Glassmorphism panel */
-  .glass {
-    background: color-mix(in srgb, var(--bg-surface) 85%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--border);
-  }
-
   /* Shimmer loading animation */
   .shimmer {
     background: linear-gradient(
@@ -320,39 +312,8 @@
     animation: shimmer 1.5s infinite linear;
   }
 
-  /* Hover / interactive states — driven by CSS vars */
-  .hover-bg:hover       { background-color: var(--hover-bg); }
-  .hover-bg-active:active { background-color: var(--active-bg); }
-
-  /* Sidebar active item left border */
-  .nav-active-bar { @apply relative; }
-  .nav-active-bar::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 2px;
-    height: 18px;
-    background: var(--brand);
-    border-radius: 999px;
-  }
-
-  /* Table rows */
-  /* Table rows — works on both <tr> and <div> */
-  .table-row-hover {
-    transition: all 150ms ease;
-    cursor: pointer;
-  }
-  .table-row-hover:hover {
-    background-color: var(--hover-bg);
-  }
-  tr.table-row-hover:hover td {
-    background-color: transparent;
-  }
-
-
-  .ellipsis { @apply overflow-hidden text-ellipsis whitespace-nowrap; }
+  /* Interactive hover state — driven by CSS vars */
+  .hover-bg:hover { background-color: var(--hover-bg); }
 
   /* Clean numeric badge inputs without native browser stepper arrows */
   .no-spinner::-webkit-inner-spin-button,
@@ -532,48 +493,48 @@ body.wp-core-ui .codeclove-command-palette-content input[type="text"]:focus,
 /* Theme Color Presets                                                         */
 /* ─────────────────────────────────────────────────────────────────────────── */
 
-/* Light Mode presets — WCAG 2.2 AA compliant (text contrast >= 4.5:1, brand-ring >= 3:1) */
+/* Light Mode presets — WCAG 2.2 AA compliant (text contrast >= 4.5:1 even on --brand-dim, brand-ring >= 3:1) */
 html[data-theme-color="classic_indigo"] {
-  --brand:         #5e5bf2;
-  --brand-strong:  #4845d2;
-  --brand-dim:     rgba(94, 91, 242, 0.08);
-  --brand-ring:    #4845d2;
+  --brand:         #524ee6;
+  --brand-strong:  #433fd1;
+  --brand-dim:     rgba(82, 78, 230, 0.08);
+  --brand-ring:    #433fd1;
 }
 html[data-theme-color="sky_blue"] {
-  --brand:         #2269e3;
-  --brand-strong:  #1d5ecb;
-  --brand-dim:     rgba(34, 105, 227, 0.08);
-  --brand-ring:    #1d5ecb;
+  --brand:         #1d60d4;
+  --brand-strong:  #174fb3;
+  --brand-dim:     rgba(29, 96, 212, 0.08);
+  --brand-ring:    #174fb3;
 }
 html[data-theme-color="sunset_orange"] {
-  --brand:         #cf4a17;
-  --brand-strong:  #b93e11;
-  --brand-dim:     rgba(207, 74, 23, 0.08);
-  --brand-ring:    #b93e11;
+  --brand:         #bd4010;
+  --brand-strong:  #a1350b;
+  --brand-dim:     rgba(189, 64, 16, 0.08);
+  --brand-ring:    #a1350b;
 }
 html[data-theme-color="sunny_gold"] {
-  --brand:         #a85c00;
-  --brand-strong:  #8f4c00;
-  --brand-dim:     rgba(168, 92, 0, 0.08);
-  --brand-ring:    #8f4c00;
+  --brand:         #9b5400;
+  --brand-strong:  #824500;
+  --brand-dim:     rgba(155, 84, 0, 0.08);
+  --brand-ring:    #824500;
 }
 html[data-theme-color="fresh_mint"] {
-  --brand:         #148543;
-  --brand-strong:  #10783c;
-  --brand-dim:     rgba(20, 133, 67, 0.08);
-  --brand-ring:    #10783c;
+  --brand:         #127a3d;
+  --brand-strong:  #0d6431;
+  --brand-dim:     rgba(18, 122, 61, 0.08);
+  --brand-ring:    #0d6431;
 }
 html[data-theme-color="playful_violet"] {
-  --brand:         #8a3ffc;
-  --brand-strong:  #7532df;
-  --brand-dim:     rgba(138, 63, 252, 0.08);
-  --brand-ring:    #7532df;
+  --brand:         #7b31ec;
+  --brand-strong:  #6824d1;
+  --brand-dim:     rgba(123, 49, 236, 0.08);
+  --brand-ring:    #6824d1;
 }
 html[data-theme-color="fun_pink"] {
-  --brand:         #d12377;
-  --brand-strong:  #b61b65;
-  --brand-dim:     rgba(209, 35, 119, 0.08);
-  --brand-ring:    #b61b65;
+  --brand:         #c01b6b;
+  --brand-strong:  #a4145a;
+  --brand-dim:     rgba(192, 27, 107, 0.08);
+  --brand-ring:    #a4145a;
 }
 
 /* Dark Mode presets — high contrast against dark surfaces with lighter hover tints */
@@ -618,6 +579,11 @@ html.dark[data-theme-color="fun_pink"] {
   --brand-strong:  #f9a8d4;
   --brand-dim:     rgba(244, 114, 182, 0.14);
   --brand-ring:    #f472b6;
+}
+
+/* Strip browser and WordPress core dropdown arrows on custom appearance-none selects */
+#codeclove-root select.appearance-none {
+  background-image: none;
 }
 
 /* Ensure Sonner toast notifications float above all modal backdrops & dialogs */

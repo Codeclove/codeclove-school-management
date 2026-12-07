@@ -14,6 +14,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn, getPortalContainer } from '@/lib/utils'
 import { __ } from '@/lib/i18n'
 import { Combobox } from './Combobox'
+import { controlSurfaceClass, isControlInvalid } from './input-utils'
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface SelectOption {
@@ -49,6 +50,7 @@ export interface SelectProps {
   'aria-invalid'?: boolean | 'true' | 'false'
   'aria-describedby'?: string
   'aria-label'?: string
+  'aria-labelledby'?: string
 }
 
 export const AUTO_SEARCH_THRESHOLD = 8
@@ -80,13 +82,14 @@ export function Select(props: SelectProps) {
     'aria-invalid': ariaInvalid,
     'aria-describedby': ariaDescribedBy,
     'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
   } = props
 
   const portalContainer = getPortalContainer(container)
   const selectedLabel = allGroups
     .flatMap((g) => g.options)
     .find((opt) => opt.value === value)?.label
-  const isError = Boolean(error || ariaInvalid === true || ariaInvalid === 'true')
+  const isError = isControlInvalid(error, ariaInvalid)
 
   return (
     <SelectPrimitive.Root
@@ -101,13 +104,12 @@ export function Select(props: SelectProps) {
         aria-invalid={isError ? true : undefined}
         aria-describedby={ariaDescribedBy}
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         title={selectedLabel}
         className={cn(
           'flex h-8 w-full items-center justify-between gap-2 rounded px-3 text-sm min-w-0 [&>span]:truncate [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2 [&>span]:text-start whitespace-nowrap',
-          'bg-bg-surface border border-border shadow-xs transition-colors duration-100 text-text outline-none focus:outline-none focus:ring-offset-0 focus-visible:ring-offset-0',
-          isError
-            ? 'border-danger focus:ring-danger'
-            : 'hover:border-border-strong focus:border-brand focus:ring-2 focus:ring-brand-dim',
+          controlSurfaceClass(isError),
+          'data-[state=open]:border-brand data-[state=open]:ring-2 data-[state=open]:ring-brand-dim',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'data-[placeholder]:text-text-subtle',
           className

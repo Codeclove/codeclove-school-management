@@ -313,6 +313,14 @@ final class SettingsRepository {
 				'allow_partial_payments' => false,
 				'min_partial_amount'     => 5.0,
 			],
+			'pages'            => [
+				'portal'                   => 0,
+				'inquiry_form'             => 0,
+				'admission_form'           => 0,
+				'application_status'       => 0,
+				'staff_application_form'   => 0,
+				'staff_application_status' => 0,
+			],
 		];
 
 		$defaults['notifications']    = apply_filters( 'codeclove_notification_settings_defaults', $defaults['notifications'] );
@@ -444,6 +452,11 @@ final class SettingsRepository {
 		}
 		if ( isset( $settings['staff_onboarding']['notification_recipients'] ) && is_string( $settings['staff_onboarding']['notification_recipients'] ) ) {
 			$settings['staff_onboarding']['notification_recipients'] = implode( ',', array_map( 'sanitize_email', array_filter( array_map( 'trim', explode( ',', $settings['staff_onboarding']['notification_recipients'] ) ) ) ) );
+		}
+		if ( isset( $settings['pages'] ) && is_array( $settings['pages'] ) ) {
+			foreach ( $settings['pages'] as $page_key => $page_id ) {
+				$settings['pages'][ $page_key ] = absint( $page_id );
+			}
 		}
 
 		return $settings;
