@@ -21,6 +21,7 @@ use CodeClove\Api\RestApi;
 use CodeClove\Database\Migrations;
 use CodeClove\Database\Seeders\RolesSeeder;
 use CodeClove\Modules\Settings\ReviewPromptService;
+use CodeClove\Modules\Settings\SettingsRepository;
 /**
  * Class Plugin
  */
@@ -98,8 +99,11 @@ final class Plugin {
 
 		ReviewPromptService::ensure_installed_at();
 
-		// Set transient to redirect to the dashboard on first activation.
-		set_transient( '_codeclove_activation_redirect', true, 60 );
+		// Set transient to redirect to the dashboard on first activation (skip CLI / bulk / network).
+		$is_cli = defined( 'WP_CLI' ) && WP_CLI;
+		if ( ! $is_cli && ! is_network_admin() ) {
+			set_transient( '_codeclove_activation_redirect', true, 60 );
+		}
 
 		do_action( 'codeclove_activate' );
 
@@ -242,7 +246,14 @@ final class Plugin {
 	 * Automatically redirects to the main dashboard upon plugin activation.
 	 */
 	public function maybe_activation_redirect(): void {
-		if ( wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		if (
+			wp_doing_ajax()
+			|| wp_doing_cron()
+			|| ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+			|| ( defined( 'WP_CLI' ) && WP_CLI )
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WP core bulk-activation flag.
+			|| isset( $_GET['activate-multi'] )
+		) {
 			return;
 		}
 
@@ -250,9 +261,13 @@ final class Plugin {
 			delete_transient( '_codeclove_activation_redirect' );
 
 			if ( ! is_network_admin() && current_user_can( 'manage_options' ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reading current WP admin page slug.
 				$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
 				if ( ! str_starts_with( $page, 'codeclove' ) ) {
-					wp_safe_redirect( admin_url( 'admin.php?page=codeclove-school-management' ) );
+					$target = SettingsRepository::needs_onboarding()
+						? 'admin.php?page=codeclove-school-management#/setup'
+						: 'admin.php?page=codeclove-school-management';
+					wp_safe_redirect( admin_url( $target ) );
 					exit;
 				}
 			}
@@ -557,7 +572,7 @@ final class Plugin {
 					'preset'                    => 'US',
 					'preset_name'               => 'Grade & Section (K-12)',
 					'customized'                => false,
-					'academic_year_start_month' => 8,
+					'academic_year_start_month' => 9,
 					'academic_year_end_month'   => 6,
 					'date_format'               => 'm/d/Y',
 					'time_format'               => 'g:i A',

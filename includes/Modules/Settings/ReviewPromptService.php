@@ -56,6 +56,11 @@ final class ReviewPromptService {
 		$day_seconds  = defined( 'DAY_IN_SECONDS' ) ? DAY_IN_SECONDS : 86400;
 		$days_passed  = max( 0, (int) floor( ( time() - $installed_at ) / $day_seconds ) );
 
+		// Suppress review milestone prompts while exploring with sample demo data.
+		if ( ! empty( get_option( DemoDataService::OPTION_IMPORTED ) ) ) {
+			return self::build_response( false, '', 0, $days_passed, $review_url, $support_url );
+		}
+
 		global $wpdb;
 		$students_count = 0;
 		if ( class_exists( Schema::class ) ) {

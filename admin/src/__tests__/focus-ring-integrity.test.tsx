@@ -31,6 +31,10 @@ describe('Focus Ring & Form Control Integrity', () => {
         'globals.css must prevent inner input rings inside focus-within containers'
       ).toBe(true)
     })
+
+    it('excludes programmatic tabindex="-1" focus targets (e.g. step headings) from the global focus ring', () => {
+      expect(globalsCss).toContain(':not([tabindex="-1"])')
+    })
   })
 
   describe('CertificateInspector Control Sizing & Swatch Integrity', () => {

@@ -198,6 +198,18 @@ final class Assets {
 		exit;
 	}
 	/**
+	 * Determines whether a user can trigger/access the initial /setup wizard.
+	 *
+	 * @param bool               $is_admin    WordPress manage_options capability flag.
+	 * @param array<int, string> $permissions Resolved CodeClove permission keys (or ['*']).
+	 */
+	public static function can_user_onboard( bool $is_admin, array $permissions ): bool {
+		return $is_admin
+			|| in_array( '*', $permissions, true )
+			|| ( in_array( 'settings.manage', $permissions, true ) && in_array( 'academic_sessions.add', $permissions, true ) );
+	}
+
+	/**
 	 * Builds config payload passed to the frontend via window.CodeCloveConfig.
 	 *
 	 * @return array<string, mixed>
@@ -251,6 +263,10 @@ final class Assets {
 		$stored_name = (string) ( $settings['education_system']['preset_name'] ?? '' );
 		$preset_name = \CodeClove\Modules\Settings\PresetsService::normalize_preset_name( $stored_name, $preset_code );
 
+		$onboarding_status = is_array( $settings ) ? (string) ( $settings['onboarding']['status'] ?? 'pending' ) : 'pending';
+		$can_onboard       = self::can_user_onboard( $is_admin, $permissions );
+		$needs_setup       = $can_onboard && \CodeClove\Modules\Settings\SettingsRepository::needs_onboarding( null !== $session_row );
+
 		return [
 			'restUrl'     => rest_url( 'codeclove/v1/' ),
 			'nonce'       => wp_create_nonce( 'wp_rest' ),
@@ -269,6 +285,10 @@ final class Assets {
 			'license'     => \CodeClove\Modules\Settings\SystemReportService::get_sanitized_license_info(),
 			'proUrl'         => $pro_url,
 			'currentSession' => $current_session,
+			'onboarding'     => [
+				'status'     => $onboarding_status,
+				'needsSetup' => $needs_setup,
+			],
 			'permissions' => $permissions,
 			'locale'      => str_replace( '_', '-', determine_locale() ),
 			'rtl'         => (bool) $is_rtl,

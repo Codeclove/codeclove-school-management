@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
+import { getAcademicMonthOptions } from '@/modules/academics/academic-utils'
 import { __, sprintf } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -60,23 +61,7 @@ export function EducationTab({
   const activePresetCode = watch('education_system.preset')
   const isCustomized = watch('education_system.customized')
 
-  const months = useMemo(
-    () => [
-      { value: '1',  label: __( 'January', 'codeclove-school-management' ) },
-      { value: '2',  label: __( 'February', 'codeclove-school-management' ) },
-      { value: '3',  label: __( 'March', 'codeclove-school-management' ) },
-      { value: '4',  label: __( 'April', 'codeclove-school-management' ) },
-      { value: '5',  label: __( 'May', 'codeclove-school-management' ) },
-      { value: '6',  label: __( 'June', 'codeclove-school-management' ) },
-      { value: '7',  label: __( 'July', 'codeclove-school-management' ) },
-      { value: '8',  label: __( 'August', 'codeclove-school-management' ) },
-      { value: '9',  label: __( 'September', 'codeclove-school-management' ) },
-      { value: '10', label: __( 'October', 'codeclove-school-management' ) },
-      { value: '11', label: __( 'November', 'codeclove-school-management' ) },
-      { value: '12', label: __( 'December', 'codeclove-school-management' ) },
-    ],
-    []
-  )
+  const months = useMemo(() => getAcademicMonthOptions(), [])
 
   const gradingSchemes = useMemo(
     () => [
@@ -125,7 +110,7 @@ export function EducationTab({
       US: {
         icon: GraduationCap,
         title: __( 'Grade & Section (K-12)', 'codeclove-school-management' ),
-        meta: __( 'GPA / Letter Grade · Aug – Jun', 'codeclove-school-management' ),
+        meta: __( 'GPA / Letter Grade · Sep – Jun', 'codeclove-school-management' ),
         aliases: ['United States', 'Grade & Section (K-12)'],
       },
       IN: {

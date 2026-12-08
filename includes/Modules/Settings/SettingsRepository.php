@@ -76,7 +76,7 @@ final class SettingsRepository {
 	 * @param array $settings New settings to merge and save.
 	 * @return array The saved settings array.
 	 */
-	public function update_settings( array $settings ): array {
+	public function update_settings( array $settings, bool $sync_wp_core = true ): array {
 		$current = $this->get_settings();
 
 		// Handle SMTP password masking to prevent overwriting with placeholder.
@@ -104,10 +104,40 @@ final class SettingsRepository {
 
 		update_option( self::OPTION_NAME, $merged, false );
 
-		if ( isset( $merged['localization'] ) && is_array( $merged['localization'] ) ) {
-			$this->sync_with_wordpress_core( $merged['localization'] );
+		if ( $sync_wp_core && isset( $settings['localization'] ) && is_array( $settings['localization'] ) && isset( $merged['localization'] ) && is_array( $merged['localization'] ) ) {
+			$this->sync_with_wordpress_core( array_intersect_key( $merged['localization'], $settings['localization'] ) );
 		}
 		return $merged;
+	}
+
+	/**
+	 * Determines whether the site needs initial /setup onboarding.
+	 *
+	 * @param bool|null $has_sessions Pre-resolved flag when caller already checked Schema::sessions().
+	 * @return bool
+	 */
+	public static function needs_onboarding( ?bool $has_sessions = null ): bool {
+		$settings = get_option( self::OPTION_NAME, [] );
+		$status   = is_array( $settings ) ? (string) ( $settings['onboarding']['status'] ?? 'pending' ) : 'pending';
+		if ( 'pending' !== $status ) {
+			return false;
+		}
+
+		if ( null === $has_sessions ) {
+			global $wpdb;
+			if ( class_exists( \CodeClove\Database\Schema::class ) ) {
+				$table = \CodeClove\Database\Schema::sessions();
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Check whether any academic session exists.
+				$table_exists = (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table;
+				$has_sessions = $table_exists && (bool) $wpdb->get_var(
+					$wpdb->prepare( 'SELECT id FROM %i LIMIT 1', $table )
+				);
+			} else {
+				$has_sessions = false;
+			}
+		}
+
+		return ! $has_sessions;
 	}
 
 	/**
@@ -320,6 +350,10 @@ final class SettingsRepository {
 				'application_status'       => 0,
 				'staff_application_form'   => 0,
 				'staff_application_status' => 0,
+			],
+			'onboarding'       => [
+				'status'       => 'pending',
+				'completed_at' => null,
 			],
 		];
 

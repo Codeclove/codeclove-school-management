@@ -55,7 +55,7 @@ final class MediaController extends BaseController {
 							|| $this->can( 'admissions.add', $request )
 							|| $this->can( 'admission_documents.edit', $request )
 							|| $this->can( 'staff_applications.edit', $request )
-							|| $this->can( 'settings.edit', $request )
+							|| $this->can( 'settings.manage', $request )
 							|| $this->can( 'staff.edit', $request )
 							|| $this->can( 'staff.add', $request );
 					},
@@ -122,7 +122,7 @@ final class MediaController extends BaseController {
 				|| codeclove_user_can( $user_id, 'admissions.add' )
 				|| codeclove_user_can( $user_id, 'admission_documents.edit' )
 				|| codeclove_user_can( $user_id, 'staff_applications.edit' )
-				|| codeclove_user_can( $user_id, 'settings.edit' )
+				|| codeclove_user_can( $user_id, 'settings.manage' )
 			) );
 
 		if ( ! $can_upload ) {

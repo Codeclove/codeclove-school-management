@@ -23,6 +23,7 @@ import {
   Plus,
   ArrowRight,
   Sparkles,
+  Upload,
   CalendarCheck,
   AlertCircle,
   Bell,
@@ -69,23 +70,35 @@ import { useSession } from '@/lib/session-context'
 import { usePermissions } from '@/lib/permissions'
 import { useFormatter } from '@/lib/formatter'
 import { useLabels } from '@/lib/labels'
-import type { TerminologyLabels } from '@/api/settings'
+import { useSettings, type TerminologyLabels } from '@/api/settings'
 import { useDashboardStats } from '@/api/dashboard'
 import type { DashboardStats, TrendPoint, DashboardRange } from '@/api/dashboard'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ReviewPromptBanner } from './components/ReviewPromptBanner'
 import { DemoDataActiveBanner } from './components/DemoDataActiveBanner'
+import { clearSetupWelcome, readSetupWelcome, type SetupWelcomeSummary } from '@/modules/onboarding/wizard-utils'
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const navigate     = useNavigate()
   const user         = window.CodeCloveConfig?.currentUser
   const { session }  = useSession()
   const { getLabel } = useLabels()
+  const { can } = usePermissions()
+  const isAdmin = Boolean(user?.isAdmin)
+  const canManageSettings = isAdmin || can(PERMISSIONS.SETTINGS_MANAGE)
+  const canOnboard = isAdmin || (can(PERMISSIONS.SETTINGS_MANAGE) && can(PERMISSIONS.SESSIONS_ADD))
+  const canAddStudents = isAdmin || can(PERMISSIONS.STUDENTS_ADD)
+  const canPromoteStudents = Boolean(window.CodeCloveConfig?.isPro) && (isAdmin || can(PERMISSIONS.STUDENTS_PROMOTE))
+  const canManageFeeTypes = isAdmin || can(PERMISSIONS.FEE_TYPES_VIEW)
+  const canManageRoles = isAdmin || can(PERMISSIONS.ROLES_MANAGE)
   // ponytail: default to 'term' (school-native, not SaaS-generic '30days')
   const [range, setRange] = useState<DashboardRange>('term')
   const [isImporting, setIsImporting] = useState(false)
   const [demoPromptDismissedLocally, setDemoPromptDismissedLocally] = useState(false)
-  const { data: demoStatus } = useDemoDataStatus()
+  const [welcomeSummary, setWelcomeSummary] = useState<SetupWelcomeSummary | null>(() => readSetupWelcome())
+  const { data: demoStatus } = useDemoDataStatus({ enabled: canManageSettings })
+  const { data: settings } = useSettings()
   const queryClient = useQueryClient()
   const toast       = useToast()
 
@@ -96,6 +109,9 @@ export default function DashboardPage() {
     try {
       const res = await importDemoData()
       if (res.success) {
+        if (window.CodeCloveConfig?.onboarding) {
+          window.CodeCloveConfig.onboarding.needsSetup = false
+        }
         toast.success(res.message || __( 'Demo data imported successfully! Welcome to CodeClove.', 'codeclove-school-management' ))
         await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all })
         await queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all })
@@ -126,10 +142,51 @@ export default function DashboardPage() {
     }
   }
 
+  const isDemoImported = Boolean(demoStatus?.imported)
+  const onboardingStatus = settings?.onboarding?.status ?? window.CodeCloveConfig?.onboarding?.status ?? 'pending'
+  const isReadyEmpty = !isLoading && !isError && stats?.total_students === 0
   const hasZeroStudentsOrSessions =
     !isLoading &&
     !isError &&
     ( (stats?.total_students !== undefined && stats.total_students === 0) || stats?.setup_checklist?.session === false )
+  const showSkippedLaunchpad =
+    !isLoading &&
+    !isError &&
+    !isDemoImported &&
+    canOnboard &&
+    onboardingStatus === 'skipped' &&
+    stats?.setup_checklist?.session === false
+  const showDemoHeroPrompt =
+    !showSkippedLaunchpad &&
+    onboardingStatus !== 'completed' &&
+    canManageSettings &&
+    hasZeroStudentsOrSessions &&
+    !isDemoImported &&
+    !demoStatus?.prompt_dismissed &&
+    !demoPromptDismissedLocally
+  const showCompletedEmptyState =
+    onboardingStatus === 'completed' &&
+    isReadyEmpty &&
+    !isDemoImported
+  const hasPriorStudents = Boolean(stats?.has_any_students)
+  const canOfferRollover = hasPriorStudents && canPromoteStudents
+  const portalUrl = window.CodeCloveConfig?.portalUrl
+  const needsWizardRedirect =
+    canOnboard &&
+    !isDemoImported &&
+    !stats?.setup_checklist?.session &&
+    (Boolean(window.CodeCloveConfig?.onboarding?.needsSetup) ||
+      (!isLoading &&
+        !isError &&
+        settings?.onboarding?.status === 'pending' &&
+        stats?.setup_checklist?.session === false))
+
+  useEffect(() => {
+    if (needsWizardRedirect) {
+      navigate(ROUTES.SETUP, { replace: true })
+    }
+  }, [needsWizardRedirect, navigate])
+
   const termLabel    = getLabel('academic_term', false, 'Term')
   const sessionLabel = getLabel('academic_session', false, 'Session')
   const RANGES: { key: DashboardRange; label: string }[] = [
@@ -138,7 +195,13 @@ export default function DashboardPage() {
     { key: '30days',  label: __( 'Last 30 days', 'codeclove-school-management' ) },
   ]
 
-  const hasCharts = !!(stats?.admissions_trend?.length || stats?.finance_trend?.length)
+  const hasNonZeroChartData = Boolean(
+    stats?.admissions_trend?.some((d) => (d.count ?? 0) > 0) ||
+      stats?.finance_trend?.some((d) => (d.billed ?? 0) > 0 || (d.collected ?? 0) > 0)
+  )
+  const showAnalyticsSection = showCompletedEmptyState
+    ? hasNonZeroChartData
+    : Boolean(stats?.admissions_trend?.length || stats?.finance_trend?.length || isLoading)
 
   return (
     <div className="space-y-4 w-full">
@@ -148,10 +211,86 @@ export default function DashboardPage() {
         roleName={stats?.user_role ?? null}
         isAdmin={!!user?.isAdmin}
         termName={stats?.current_term?.name}
+        isReadyEmpty={isReadyEmpty}
       />
 
-      {/* ── Empty State Hero Card (0 students or 0 sessions) ─────────────────── */}
-      {hasZeroStudentsOrSessions && !demoStatus?.imported && !demoStatus?.prompt_dismissed && !demoPromptDismissedLocally && (
+      {/* ── Post-Setup Welcome Confirmation (one-time dismissible banner) ────── */}
+      {welcomeSummary && !isDemoImported && (
+        <Alert
+          variant="success"
+          title={__( 'Setup complete — your school is ready', 'codeclove-school-management' )}
+          className="relative pe-10"
+        >
+          <p className="text-xs text-text-muted">
+            {welcomeSummary.sessionLabel
+              ? sprintf(
+                  __( '%1$s is configured for %2$s with %3$d %4$s%5$s.', 'codeclove-school-management' ),
+                  welcomeSummary.schoolName || __( 'Your school', 'codeclove-school-management' ),
+                  welcomeSummary.sessionLabel,
+                  welcomeSummary.unitsCount,
+                  getLabel('academic_unit', welcomeSummary.unitsCount !== 1, 'classes').toLowerCase(),
+                  welcomeSummary.pagesCount > 0
+                    ? sprintf( __( ' and %d public pages', 'codeclove-school-management' ), welcomeSummary.pagesCount )
+                    : ''
+                )
+              : sprintf(
+                  __( '%s is configured and ready for enrollment.', 'codeclove-school-management' ),
+                  welcomeSummary.schoolName || __( 'Your school', 'codeclove-school-management' )
+                )}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              clearSetupWelcome()
+              setWelcomeSummary(null)
+            }}
+            className="absolute top-3 end-3 text-text-muted hover:text-text rounded p-1 transition-colors cursor-pointer"
+            aria-label={__( 'Dismiss setup complete banner', 'codeclove-school-management' )}
+          >
+            <X size={14} />
+          </button>
+        </Alert>
+      )}
+
+      {/* ── Outcome B: Skipped Wizard & No Session Launchpad ─────────────────── */}
+      {showSkippedLaunchpad && (
+        <Card className="p-5 sm:p-6 border border-border bg-bg-elevated shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <h2 className="text-lg font-bold tracking-tight text-text">
+                {__( 'Finish setting up your school', 'codeclove-school-management' )}
+              </h2>
+              <p className="text-sm text-text-muted leading-relaxed">
+                {__( 'Complete the guided setup wizard to configure your structure and first school year, or explore with sample data first.', 'codeclove-school-management' )}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => navigate(ROUTES.SETUP)}
+                className="gap-2 font-semibold shadow-sm"
+              >
+                <ArrowRight size={15} className="rtl:rotate-180" />
+                {__( 'Resume Setup Wizard', 'codeclove-school-management' )}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleImportDemo}
+                disabled={isImporting}
+                className="gap-2 font-medium"
+              >
+                {isImporting ? <Spinner size="sm" /> : <Sparkles size={15} />}
+                {isImporting ? __( 'Importing…', 'codeclove-school-management' ) : __( 'Explore with Sample Data', 'codeclove-school-management' )}
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* ── Empty State Demo Prompt (only when onboarding is not completed & launchpad not shown) */}
+      {showDemoHeroPrompt && (
         <Card className="p-5 sm:p-6 border border-brand/25 bg-bg-elevated relative overflow-hidden shadow-sm">
           {/* Ambient subtle glow accents */}
           <div className="absolute -top-16 -left-16 w-56 h-56 bg-brand/10 rounded-full blur-3xl pointer-events-none" />
@@ -231,41 +370,143 @@ export default function DashboardPage() {
       )}
 
       {/* ── Demo Data Active Banner ────────────────────────────────────────── */}
-      <DemoDataActiveBanner />
+      <DemoDataActiveBanner
+        onCleared={() => {
+          if (window.CodeCloveConfig) {
+            const currentStatus = settings?.onboarding?.status ?? 'pending'
+            window.CodeCloveConfig.onboarding = {
+              status: currentStatus,
+              needsSetup: currentStatus === 'pending',
+            }
+          }
+        }}
+      />
 
       {/* ── Review Prompt Banner (milestone-triggered) ────────────────────────── */}
       <ReviewPromptBanner />
 
-      {/* ── Setup Banner (onboarding only, dismissible) ──────────────────────── */}
-      {stats?.setup_checklist && (
+      {/* ── Setup Banner (onboarding only, dismissible; hidden once onboarding completed, during demo & launchpad) */}
+      {!isDemoImported && !showSkippedLaunchpad && onboardingStatus !== 'completed' && stats?.setup_checklist && (
         <SetupBanner
           checklist={stats.setup_checklist as unknown as Record<string, boolean>}
           sessionLabel={sessionLabel}
           getLabel={getLabel}
-          onImportDemo={handleImportDemo}
+          onImportDemo={canManageSettings && !showDemoHeroPrompt ? handleImportDemo : undefined}
           isImporting={isImporting}
         />
       )}
-      {/* ── Operational Strip (Attendance & Action Queue) ───────────────────── */}
-      <TodayStrip stats={stats} isLoading={isLoading} />
 
-      {/* ── Error State ──────────────────────────────────────────────────────── */}
-      {isError && (
-        <Alert variant="danger" title={__( 'Failed to load dashboard statistics', 'codeclove-school-management' )}>
-          <div className="flex items-center justify-between gap-4 mt-1">
-            <span>{__( 'An error occurred while communicating with the database.', 'codeclove-school-management' )}</span>
-            <Button size="sm" variant="secondary" onClick={() => refetch()}>
-              {__( 'Retry', 'codeclove-school-management' )}
-            </Button>
-          </div>
-        </Alert>
+      {showCompletedEmptyState ? (
+        <EmptyState
+          variant="dashed"
+          icon={Users}
+          title={__( 'Your school workspace is ready', 'codeclove-school-management' )}
+          description={
+            canOfferRollover
+              ? __( 'Roll over existing students into this session, or enroll new students manually or via CSV.', 'codeclove-school-management' )
+              : hasPriorStudents
+              ? __( 'Enroll students into this session manually or import a roster from a CSV file.', 'codeclove-school-management' )
+              : __( 'Enroll your first student manually or import an existing roster from a CSV file.', 'codeclove-school-management' )
+          }
+          action={
+            canAddStudents || canOfferRollover ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  {canOfferRollover && (
+                    <Button
+                      type="button"
+                      onClick={() => navigate(ROUTES.PROMOTION_ROLLOVER)}
+                      className="gap-1.5"
+                    >
+                      <ArrowRight size={15} className="rtl:rotate-180" />
+                      {__( 'Roll Over Existing Students', 'codeclove-school-management' )}
+                    </Button>
+                  )}
+                  {canAddStudents && (
+                    <>
+                      <Button
+                        type="button"
+                        variant={canOfferRollover ? 'secondary' : 'default'}
+                        onClick={() => navigate(ROUTES.STUDENT_NEW)}
+                        className="gap-1.5"
+                      >
+                        <Plus size={15} />
+                        {hasPriorStudents
+                          ? __( 'Enroll Student', 'codeclove-school-management' )
+                          : __( 'Enroll First Student', 'codeclove-school-management' )}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => navigate('/students/import')}
+                        className="gap-1.5"
+                      >
+                        <Upload size={15} />
+                        {__( 'Import Students from CSV', 'codeclove-school-management' )}
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {(portalUrl || canManageFeeTypes || canManageRoles) && (
+                  <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-text-muted pt-1">
+                    {portalUrl && (
+                      <a
+                        href={portalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-brand transition-colors"
+                      >
+                        {__( 'Open Student Portal ↗', 'codeclove-school-management' )}
+                      </a>
+                    )}
+                    {canManageFeeTypes && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.FEE_TYPES)}
+                        className="hover:text-brand transition-colors cursor-pointer"
+                      >
+                        {__( 'Set up Fee Types', 'codeclove-school-management' )}
+                      </button>
+                    )}
+                    {canManageRoles && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.ROLES_PERMISSIONS)}
+                        className="hover:text-brand transition-colors cursor-pointer"
+                      >
+                        {__( 'Configure Staff & Roles', 'codeclove-school-management' )}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
+          {/* ── Operational Strip (Attendance & Action Queue) ───────────────────── */}
+          <TodayStrip stats={stats} isLoading={isLoading} />
+
+          {/* ── Error State ──────────────────────────────────────────────────────── */}
+          {isError && (
+            <Alert variant="danger" title={__( 'Failed to load dashboard statistics', 'codeclove-school-management' )}>
+              <div className="flex items-center justify-between gap-4 mt-1">
+                <span>{__( 'An error occurred while communicating with the database.', 'codeclove-school-management' )}</span>
+                <Button type="button" size="sm" variant="secondary" onClick={() => refetch()}>
+                  {__( 'Retry', 'codeclove-school-management' )}
+                </Button>
+              </div>
+            </Alert>
+          )}
+
+          {/* ── Core KPI Metrics ────────────────────────────────────────────────── */}
+          <StatsRow stats={stats} isLoading={isLoading} />
+        </>
       )}
 
-      {/* ── Core KPI Metrics ────────────────────────────────────────────────── */}
-      <StatsRow stats={stats} isLoading={isLoading} />
-
       {/* ── Analytics Section ───────────────────────────────────────────────── */}
-      {(hasCharts || isLoading) && (
+      {showAnalyticsSection && (
         <section>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5">
             <h2 className="text-lg font-semibold text-text">{__( 'Analytics', 'codeclove-school-management' )}</h2>
@@ -304,11 +545,13 @@ function DashboardGreetingHeader({
   roleName,
   isAdmin,
   termName,
+  isReadyEmpty = false,
 }: {
   user?: { name?: string; isAdmin?: boolean }
   roleName: string | null
   isAdmin: boolean
   termName?: string
+  isReadyEmpty?: boolean
 }) {
   const { formatDate } = useFormatter()
   const greeting = getGreeting()
@@ -335,8 +578,17 @@ function DashboardGreetingHeader({
 
       <div className="hidden sm:flex items-center gap-2">
         <div className="flex items-center gap-1.5 bg-bg-elevated border border-border rounded-lg px-2.5 py-1 text-xs font-medium text-text shadow-sm">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>{__( 'Live Operations', 'codeclove-school-management' )}</span>
+          <span
+            className={cn(
+              'w-2 h-2 rounded-full',
+              isReadyEmpty ? 'bg-brand' : 'bg-emerald-500 animate-pulse'
+            )}
+          />
+          <span>
+            {isReadyEmpty
+              ? __( 'Ready for Enrollment', 'codeclove-school-management' )
+              : __( 'Live Operations', 'codeclove-school-management' )}
+          </span>
         </div>
         {termName && (
           <div className="flex items-center gap-1.5 bg-bg-elevated border border-border rounded-lg px-3 py-1.5 text-sm text-text-muted shadow-sm">
@@ -375,7 +627,7 @@ function SetupBanner({
     { key: 'session',   label: sprintf( __( 'Create your first %s', 'codeclove-school-management' ), sessionLabel.toLowerCase() ),            to: ROUTES.SESSIONS },
     { key: 'units',     label: sprintf( __( 'Set up %s', 'codeclove-school-management' ), getLabel('academic_unit', true, 'classes').toLowerCase() ), to: ROUTES.UNITS },
     { key: 'roles',     label: __( 'Configure staff roles and permissions', 'codeclove-school-management' ),                      to: ROUTES.ROLES_PERMISSIONS },
-    { key: 'admission', label: __( 'Open admissions for enrolment', 'codeclove-school-management' ),                              to: ROUTES.ADMISSIONS },
+    { key: 'admission', label: __( 'Open admissions for enrollment', 'codeclove-school-management' ),                              to: ROUTES.ADMISSIONS },
   ]
 
   const completed = steps.filter((s) => checklist[s.key]).length
@@ -433,6 +685,7 @@ function SetupBanner({
           </Button>
         )}
         <button
+          type="button"
           onClick={() => {
             localStorage.setItem('codeclove-setup-banner', '1')
             setDismissed(true)
@@ -809,7 +1062,7 @@ function AdmissionsChart({ data, label }: { data: TrendPoint[]; label: string })
               dataKey="count"
               name={__( 'Applications', 'codeclove-school-management' )}
               stroke="var(--brand)"
-              strokeWidth={2}
+              strokeWidth={totalApplications > 0 ? 2 : 0}
               fill="url(#dsh-adm-grad)"
               dot={false}
               activeDot={{ r: 4, fill: 'var(--brand)', strokeWidth: 0 }}

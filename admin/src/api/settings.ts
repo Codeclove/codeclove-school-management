@@ -264,6 +264,11 @@ export type ShortcodePageKey =
 
 export type PageSettings = Record<ShortcodePageKey, number>
 
+export interface OnboardingSettings {
+  status: 'pending' | 'completed' | 'skipped'
+  completed_at?: string | null
+}
+
 export interface CodeCloveSettings {
   schema_version: string
   plugin_version: string
@@ -281,6 +286,7 @@ export interface CodeCloveSettings {
   payment_methods?: CounterPaymentMethodsSettings
   finance?: FinanceSettings
   pages?: PageSettings
+  onboarding?: OnboardingSettings
 }
 
 export interface CountryPreset {
@@ -345,6 +351,27 @@ export function useUpdateSettings() {
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.settings.detail(), data)
       queryClient.invalidateQueries({ queryKey: queryKeys.settings.all })
+      if (globalThis.window?.CodeCloveConfig) {
+        if (data.school) {
+          globalThis.window.CodeCloveConfig.school = {
+            ...globalThis.window.CodeCloveConfig.school,
+            name: data.school.name,
+            code: data.school.code,
+            logo: data.school.logo,
+          }
+        }
+        if (data.education_system?.preset) {
+          globalThis.window.CodeCloveConfig.preset = data.education_system.preset
+          globalThis.window.CodeCloveConfig.presetName = data.education_system.preset_name ?? undefined
+        }
+        if (data.onboarding) {
+          const currentNeedsSetup = globalThis.window.CodeCloveConfig.onboarding?.needsSetup ?? false
+          globalThis.window.CodeCloveConfig.onboarding = {
+            status: data.onboarding.status,
+            needsSetup: data.onboarding.status === 'pending' ? currentNeedsSetup : false,
+          }
+        }
+      }
     },
   })
 }
@@ -371,15 +398,25 @@ export function useApplyPreset() {
   return useMutation<
     CodeCloveSettings | PreviewData,
     Error,
-    { code: string; mode: 'replace_defaults' | 'missing_only' | 'preview' }
+    { code: string; mode: 'replace_defaults' | 'missing_only' | 'preview'; preserve_locale?: boolean }
   >({
-    mutationFn: async ({ code, mode }) => {
-      const response = await api.post<CodeCloveSettings | PreviewData>(`presets/${code}/apply`, { mode })
+    mutationFn: async ({ code, mode, preserve_locale }) => {
+      const response = await api.post<CodeCloveSettings | PreviewData>(`presets/${code}/apply`, {
+        mode,
+        ...(preserve_locale !== undefined ? { preserve_locale } : {}),
+      })
       return response.data
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (data, variables) => {
       if (variables.mode !== 'preview') {
+        const applied = data as CodeCloveSettings
+        queryClient.setQueryData(queryKeys.settings.detail(), applied)
         queryClient.invalidateQueries({ queryKey: queryKeys.settings.all })
+        if (globalThis.window?.CodeCloveConfig && applied?.education_system) {
+          globalThis.window.CodeCloveConfig.preset = applied.education_system.preset ?? undefined
+          globalThis.window.CodeCloveConfig.presetName = applied.education_system.preset_name ?? undefined
+          globalThis.window.CodeCloveConfig.localization = applied.localization as unknown as Record<string, unknown>
+        }
       }
     },
   })
@@ -621,6 +658,7 @@ export interface ShortcodePagesOverview {
 
 export interface CreateShortcodePagesParams {
   key?: ShortcodePageKey | 'all'
+  keys?: ShortcodePageKey[]
   status?: 'publish' | 'draft'
   title?: string
   slug?: string

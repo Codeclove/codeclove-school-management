@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
+// @ts-expect-error node built-in without @types/node
+import fs from 'node:fs'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { PrintLetterhead } from '../components/ui/PrintLetterhead'
 import { EducationTab } from '../modules/settings/tabs/EducationTab'
+import { proRoutes, proSettingsTabs } from '../pro'
+import { ToastProvider } from '../lib/toast'
+import { ROUTES } from '../lib/constants'
 import type { CodeCloveSettings } from '../api/settings'
+
+const isProSource = Boolean(fs.existsSync(new URL('../pro/tabs/PaymentGatewaysTab.tsx', import.meta.url)))
 
 describe('Settings & Letterhead UI Components', () => {
   describe('PrintLetterhead', () => {
@@ -196,6 +205,99 @@ describe('Settings & Letterhead UI Components', () => {
       // Staff Application
       expect(html).toContain('labels.staff_application.singular')
       expect(html).toContain('labels.staff_application.plural')
+    })
+  })
+
+  describe('Pro Settings Tabs & Routes', () => {
+    it('exports Pro settings tabs and Pro timetable routes in Pro, or empty stubs in Free', () => {
+      if (!isProSource) {
+        expect(Object.keys(proSettingsTabs)).toEqual([])
+        expect(proRoutes).toEqual([])
+        return
+      }
+
+      expect(Object.keys(proSettingsTabs).sort()).toEqual([
+        'activity_log',
+        'gateways',
+        'in_app_notifications',
+        'sms_notifications',
+        'whatsapp_notifications',
+      ])
+
+      const routePaths = proRoutes.map((route) => route.path)
+      expect(routePaths).toContain(ROUTES.TIMETABLE)
+      expect(routePaths).toContain('/academics/timetable/substitutes')
+    })
+
+    it.runIf(isProSource).each([
+      ['gateways', 'Checkout Rules'],
+      ['sms_notifications', 'SMS Delivery'],
+      ['whatsapp_notifications', 'WhatsApp Delivery'],
+      ['in_app_notifications', 'In-App Notifications'],
+      ['activity_log', 'Search actor or event'],
+    ] as const)('renders Pro settings tab "%s" cleanly', (tabId, expectedMarker) => {
+      const TabComponent = proSettingsTabs[tabId]
+      expect(TabComponent).toBeDefined()
+      if (!TabComponent) {
+        throw new Error(`Missing Pro settings tab: ${tabId}`)
+      }
+      const ResolvedTab = TabComponent
+
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      })
+
+      function TabHarness() {
+        const { control, register, watch, setValue } = useForm<CodeCloveSettings>({
+          defaultValues: {
+            notifications: {} as CodeCloveSettings['notifications'],
+            payment_gateways: {
+              gateway_order: ['stripe', 'paypal'],
+            } as NonNullable<CodeCloveSettings['payment_gateways']>,
+            finance: {
+              allow_partial_payments: false,
+            } as NonNullable<CodeCloveSettings['finance']>,
+          },
+        })
+        return (
+          <ResolvedTab
+            control={control}
+            register={register}
+            watch={watch}
+            setValue={setValue}
+          />
+        )
+      }
+
+      const originalWindow = (globalThis as { window?: unknown }).window
+      ;(globalThis as { window?: unknown }).window = {
+        CodeCloveConfig: {
+          restUrl: 'https://example.test/wp-json/codeclove/v1',
+          localization: { currency: 'USD' },
+        },
+        location: { origin: 'https://example.test' },
+      }
+
+      try {
+        const html = renderToString(
+          <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+              <ToastProvider>
+                <TabHarness />
+              </ToastProvider>
+            </MemoryRouter>
+          </QueryClientProvider>
+        )
+
+        expect(html.length).toBeGreaterThan(0)
+        expect(html).toContain(expectedMarker)
+      } finally {
+        if (originalWindow === undefined) {
+          delete (globalThis as { window?: unknown }).window
+        } else {
+          ;(globalThis as { window?: unknown }).window = originalWindow
+        }
+      }
     })
   })
 })

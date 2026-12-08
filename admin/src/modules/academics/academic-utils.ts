@@ -4,11 +4,29 @@
 
 import { __ } from '@/lib/i18n'
 
+export function getAcademicMonthOptions() {
+  return [
+    { value: '1', label: __( 'January', 'codeclove-school-management' ) },
+    { value: '2', label: __( 'February', 'codeclove-school-management' ) },
+    { value: '3', label: __( 'March', 'codeclove-school-management' ) },
+    { value: '4', label: __( 'April', 'codeclove-school-management' ) },
+    { value: '5', label: __( 'May', 'codeclove-school-management' ) },
+    { value: '6', label: __( 'June', 'codeclove-school-management' ) },
+    { value: '7', label: __( 'July', 'codeclove-school-management' ) },
+    { value: '8', label: __( 'August', 'codeclove-school-management' ) },
+    { value: '9', label: __( 'September', 'codeclove-school-management' ) },
+    { value: '10', label: __( 'October', 'codeclove-school-management' ) },
+    { value: '11', label: __( 'November', 'codeclove-school-management' ) },
+    { value: '12', label: __( 'December', 'codeclove-school-management' ) },
+  ]
+}
+
 export interface DefaultSessionOptions {
   startMonth?: number | null
   endMonth?: number | null
   latestSession?: { start_date: string; end_date: string } | null
   now?: Date
+  status?: 'draft' | 'active'
 }
 
 export function getDefaultSessionValues({
@@ -16,6 +34,7 @@ export function getDefaultSessionValues({
   endMonth,
   latestSession,
   now = new Date(),
+  status = 'draft',
 }: DefaultSessionOptions = {}) {
   const sMonth = startMonth && startMonth >= 1 && startMonth <= 12 ? Math.trunc(startMonth) : 1
   const eMonth = endMonth && endMonth >= 1 && endMonth <= 12 ? Math.trunc(endMonth) : 12
@@ -32,7 +51,7 @@ export function getDefaultSessionValues({
     startYear = eMonth < sMonth && nowM <= eMonth ? nowY - 1 : nowY
   }
 
-  const endYear = eMonth < sMonth ? startYear + 1 : startYear
+  const endYear = eMonth <= sMonth ? startYear + 1 : startYear
   const lastDay = new Date(endYear, eMonth, 0).getDate()
   const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -40,7 +59,7 @@ export function getDefaultSessionValues({
     name: endYear > startYear ? `${startYear}–${endYear}` : String(startYear),
     start_date: `${startYear}-${pad(sMonth)}-01`,
     end_date: `${endYear}-${pad(eMonth)}-${pad(lastDay)}`,
-    status: 'draft' as const,
+    status,
   }
 }
 

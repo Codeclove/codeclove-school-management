@@ -2,9 +2,9 @@
 Contributors: codeclove
 Tags: school management, student management, attendance, school, education
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -179,6 +179,9 @@ All bundled libraries are open-source and GPL-compatible.
 
 == Upgrade Notice ==
 
+= 1.1.6 =
+Adds a guided 4-step setup wizard for school profile, classes, academic year, and public pages, plus post-setup dashboard guidance.
+
 = 1.1.5 =
 Adds built-in page management for portal, admissions, and careers in settings, plus streamlined notification templates and light-mode contrast improvements.
 
@@ -223,6 +226,13 @@ The voluntary deactivation survey (shown only when an administrator deactivates 
 For full details see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
+
+= 1.1.6 =
+* Added: Guided Setup Wizard: Launch step-by-step setup after activation for school profile, classes, school year, and pages.
+* Added: Dashboard Readiness View: Shows a post-setup confirmation with direct actions to enroll students or import rosters.
+* Improved: Regional Setup & Presets: Preserves your WordPress language, date, and timezone settings unless you choose regional defaults.
+* Improved: Activity & Checklist Tracking: Displays clearer names for applied school models and newly created academic years.
+* Fixed: School Logo Uploads: Administrators can now upload or change the school logo during initial setup and settings.
 
 = 1.1.5 =
 * Added: Pages & Shortcodes Manager: Create, link, publish, and edit slugs for portal, admission, and career pages in settings.

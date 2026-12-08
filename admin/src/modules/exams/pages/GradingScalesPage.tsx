@@ -27,6 +27,7 @@ import {
   Copy,
 } from 'lucide-react'
 import { useGradingScales, useSaveGradingScale, useDeleteGradingScale } from '@/api/exams'
+import { useSettings } from '@/api/settings'
 import { useToast } from '@/lib/toast'
 import { useConfirm } from '@/lib/confirm'
 import { __, sprintf } from '@/lib/i18n'
@@ -86,14 +87,11 @@ export default function GradingScalesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [showAllPresets, setShowAllPresets] = useState(false)
 
-  // Active education system preset from CodeClove global config or Settings
-  const activePreset = useMemo(() => {
-    return (window.CodeCloveConfig?.preset || 'IN').toUpperCase()
-  }, [])
+  const { data: settings } = useSettings()
 
-  const activePresetName = useMemo(() => {
-    return window.CodeCloveConfig?.presetName || 'India'
-  }, [])
+  // Active education system preset from live Settings (fallback to initial config)
+  const activePreset = (settings?.education_system?.preset || window.CodeCloveConfig?.preset || 'IN').toUpperCase()
+  const activePresetName = settings?.education_system?.preset_name || window.CodeCloveConfig?.presetName || 'India'
 
   // Tenant-scoped grading scales: active preset + universal + custom scales without preset
   const gradingScales = useMemo(() => {

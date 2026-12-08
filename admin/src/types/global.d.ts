@@ -59,6 +59,11 @@ export interface CodeCloveConfigType {
     label: string
     status: 'active' | 'archived' | 'future'
   } | null
+  /** Initial setup / onboarding state */
+  onboarding?: {
+    status: 'pending' | 'completed' | 'skipped'
+    needsSetup: boolean
+  }
   /** RBAC permissions list for the current user */
   permissions: string[]
   /** Current locale code, e.g. en_US, ar */

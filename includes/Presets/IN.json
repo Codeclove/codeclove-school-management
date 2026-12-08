@@ -36,7 +36,7 @@
     "attendance_record": { "singular": "Attendance Record", "plural": "Attendance Records" }
   },
   "localization": {
-    "language": "en",
+    "language": "site_default",
     "date_format": "d/m/Y",
     "time_format": "H:i",
     "week_start_day": 1,

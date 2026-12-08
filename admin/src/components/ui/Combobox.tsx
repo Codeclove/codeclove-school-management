@@ -354,10 +354,10 @@ export function Combobox({
           className={cn(
             'z-[100050] overflow-hidden rounded-xl outline-none pointer-events-auto',
             'bg-bg-overlay border border-border shadow-modal',
-            'animate-slide-down',
             'w-[var(--radix-popover-trigger-width)] min-w-[min(100vw-2rem,220px)] max-w-[calc(100vw-2rem)]',
             'max-h-[min(360px,var(--radix-popover-content-available-height))] flex flex-col'
           )}
+          style={{ backgroundColor: 'var(--bg-overlay)' }}
         >
           {/* Integrated Accessible Search Input Header */}
           <div

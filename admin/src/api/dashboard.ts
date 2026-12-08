@@ -78,6 +78,7 @@ export interface CurrentTerm {
 export interface DashboardStats {
   // KPIs — present only when permitted
   total_students?: number
+  has_any_students?: boolean
   open_admissions?: number
   total_staff?: number
   outstanding_fees_minor?: number

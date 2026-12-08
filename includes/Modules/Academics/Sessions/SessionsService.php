@@ -79,10 +79,15 @@ final class SessionsService {
 			return $validated;
 		}
 
-		// Implement "Single Active Session" rule if payload sets it.
-		$is_current = ! empty( $validated['is_current'] );
+		// Implement "Single Active Session" rule — and auto-mark the first active
+		// session as current so Dashboard, Admissions, and Portal resolve immediately.
+		if ( 'active' === ( $validated['status'] ?? '' ) && empty( $validated['is_current'] ) && null === $this->get_current_session_id() ) {
+			$validated['is_current'] = 1;
+		}
+		$is_current        = ! empty( $validated['is_current'] );
+		$use_default_units = ! empty( $payload['use_default_units'] );
 
-		return Transaction::run( function() use ( $validated, $is_current ) {
+		return Transaction::run( function() use ( $validated, $is_current, $use_default_units ) {
 			if ( $is_current ) {
 				$this->db_clear_current_session_flag();
 			}
@@ -100,7 +105,9 @@ final class SessionsService {
 			$default_number_terms = (int) ( $edu_settings['default_number_terms'] ?? 3 );
 			$default_units = (array) ( $edu_settings['default_academic_units'] ?? [] );
 			$default_groups = (array) ( $edu_settings['default_groups_per_unit'] ?? [] );
-			$strategy = $edu_settings['new_session_classes_creation'] ?? 'clone';
+			$strategy = $use_default_units
+				? 'defaults'
+				: ( $edu_settings['new_session_classes_creation'] ?? 'clone' );
 
 			// Determine if a previous session exists (excluding the newly created one) that has classes.
 			$latest_session = 'clone' === $strategy ? $this->db_get_latest_session_with_units( $id ) : null;
@@ -146,9 +153,21 @@ final class SessionsService {
 							}
 						}
 
+						$term_singular = trim( (string) ( $settings['labels']['academic_term']['singular'] ?? 'Term' ) );
+						if ( '' === $term_singular ) {
+							$term_singular = 'Term';
+						} elseif ( 'Term' === $term_singular ) {
+							if ( 2 === $default_number_terms ) {
+								$term_singular = 'Semester';
+							} elseif ( 4 === $default_number_terms ) {
+								$term_singular = 'Quarter';
+							}
+						}
+						$term_prefix = strtoupper( substr( $term_singular, 0, 1 ) ) ?: 'T';
+
 						$terms[] = [
-							'name'      => sprintf( 'Term %d', $i + 1 ),
-							'code'      => sprintf( 'T%d', $i + 1 ),
+							'name'      => sprintf( '%s %d', $term_singular, $i + 1 ),
+							'code'      => sprintf( '%s%d', $term_prefix, $i + 1 ),
 							'starts_on' => $term_start->format( 'Y-m-d' ),
 							'ends_on'   => $term_end->format( 'Y-m-d' ),
 						];

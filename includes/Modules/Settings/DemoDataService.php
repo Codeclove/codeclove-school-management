@@ -235,10 +235,20 @@ final class DemoDataService {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE actor_label LIKE %s', Schema::activity_logs(), '%(Demo)%' ) );
 			}
-			// Restore previous settings if backed up.
-			$prev_settings = get_option( self::OPTION_PREV_SETTINGS, null );
+			// Restore previous settings only when onboarding wasn't completed afterward,
+			// so real school profile / pages / structure saved post-demo are never wiped.
+			$settings_repo    = new SettingsRepository();
+			$current_settings = $settings_repo->get_settings();
+			$prev_settings    = get_option( self::OPTION_PREV_SETTINGS, null );
 			if ( is_array( $prev_settings ) ) {
-				( new SettingsRepository() )->update_settings( $prev_settings );
+				if ( 'completed' === ( $current_settings['onboarding']['status'] ?? 'pending' ) ) {
+					$prev_settings['onboarding']       = $current_settings['onboarding'];
+					$prev_settings['pages']            = $current_settings['pages'];
+					$prev_settings['education_system'] = $current_settings['education_system'];
+					$prev_settings['localization']     = $current_settings['localization'];
+					$prev_settings['school']           = $current_settings['school'];
+				}
+				$settings_repo->update_settings( $prev_settings, false );
 			}
 
 			delete_option( self::OPTION_IMPORTED );
@@ -559,6 +569,10 @@ final class DemoDataService {
 		$settings_repo->update_settings( $updated_settings );
 
 		// ── 1. Academic Session & Terms ────────────────────────────────────────
+		// Clear any existing current flag so demo mode never creates dual is_current = 1 rows.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Single active session invariant.
+		$wpdb->update( Schema::sessions(), [ 'is_current' => 0 ], [ 'is_current' => 1 ], [ '%d' ], [ '%d' ] );
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->insert(
 			Schema::sessions(),

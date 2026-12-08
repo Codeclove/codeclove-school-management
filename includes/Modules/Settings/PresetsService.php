@@ -127,12 +127,13 @@ final class PresetsService {
 	/**
 	 * Applies a preset to the active settings database.
 	 *
-	 * @param string             $code Preset code to apply.
-	 * @param string             $mode Mode: 'replace_defaults', 'missing_only', or 'preview'.
-	 * @param SettingsRepository $repository Active settings repository.
+	 * @param string             $code            Preset code to apply.
+	 * @param string             $mode            Mode: 'replace_defaults', 'missing_only', or 'preview'.
+	 * @param SettingsRepository $repository      Active settings repository.
+	 * @param bool               $preserve_locale Keep site timezone/date/time/week_start/language unchanged.
 	 * @return array{success: bool, data: array} Result envelope.
 	 */
-	public function apply_preset( string $code, string $mode, SettingsRepository $repository ): array {
+	public function apply_preset( string $code, string $mode, SettingsRepository $repository, bool $preserve_locale = false ): array {
 		$preset_data = $this->get_preset_data( $code );
 
 		if ( ! $preset_data ) {
@@ -174,6 +175,8 @@ final class PresetsService {
 			];
 		}
 
+		$preserved_locale_keys = [ 'language', 'date_format', 'time_format', 'week_start_day', 'timezone', 'rtl' ];
+
 		// Apply preset values.
 		if ( 'replace_defaults' === $mode ) {
 			// Replace mode: overwrite education_system, labels, and localization values from the preset.
@@ -191,8 +194,11 @@ final class PresetsService {
 				$current_settings['labels'][ $label_key ] = $values;
 			}
 
-			// Merge localization: preset localization replaces current localization.
+			// Merge localization: optionally preserve site locale/timezone/date formats during setup.
 			foreach ( $preset_data['localization'] as $loc_key => $val ) {
+				if ( $preserve_locale && in_array( $loc_key, $preserved_locale_keys, true ) ) {
+					continue;
+				}
 				$current_settings['localization'][ $loc_key ] = $val;
 			}
 
@@ -230,6 +236,9 @@ final class PresetsService {
 			}
 
 			foreach ( $preset_data['localization'] as $loc_key => $val ) {
+				if ( $preserve_locale && in_array( $loc_key, $preserved_locale_keys, true ) ) {
+					continue;
+				}
 				if (
 					array_key_exists( $loc_key, $defaults['localization'] )
 					&& $current_settings['localization'][ $loc_key ] === $defaults['localization'][ $loc_key ]
@@ -250,7 +259,7 @@ final class PresetsService {
 				( new SettingsRepository() )->detect_customizations_for( $current_settings );
 		}
 
-		$saved = $repository->update_settings( $current_settings );
+		$saved = $repository->update_settings( $current_settings, ! $preserve_locale );
 
 		return [
 			'success' => true,

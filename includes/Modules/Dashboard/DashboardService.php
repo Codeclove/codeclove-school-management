@@ -98,6 +98,17 @@ final class DashboardService {
 			$student_pct    = $prev_students > 0 ? round( ( $new_students / $prev_students ) * 100, 1 ) : 0;
 
 			$stats['total_students']         = $total_students;
+			$stats['has_any_students']       = $total_students > 0;
+			if ( $session_id && 0 === $total_students ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Check if active students exist in earlier/other sessions.
+				$stats['has_any_students'] = (bool) $wpdb->get_var(
+					$wpdb->prepare(
+						'SELECT 1 FROM %i WHERE status = %s AND deleted_at IS NULL LIMIT 1',
+						Schema::students(),
+						'active'
+					)
+				);
+			}
 			$stats['student_delta']          = $student_pct > 0 ? '+' . $student_pct . '%' : ( $student_pct < 0 ? $student_pct . '%' : '0%' );
 			$stats['student_delta_positive'] = $student_pct >= 0;
 			$stats['student_delta_label']    = 'vs last month';
@@ -422,9 +433,10 @@ final class DashboardService {
 			$stats['recent_events'] = $this->recent_events( $user_id, $is_admin );
 		}
 
-		// ── Setup Checklist (admin only) ───────────────────────────────────────
+		// ── Setup Checklist (onboarding-capable managers & admins) ─────────────
 
-		if ( $is_admin ) {
+		$can_onboard = $is_admin || ( codeclove_user_can( $user_id, 'settings.manage' ) && codeclove_user_can( $user_id, 'academic_sessions.add' ) );
+		if ( $can_onboard ) {
 			$stats['setup_checklist'] = $this->setup_checklist( $session_id );
 		}
 
@@ -966,11 +978,26 @@ final class DashboardService {
 				$prefix     = 'Morning attendance recorded:';
 				$detail     = "{$unit_name} · {$count} present";
 				$actor_name = 'Automated Cron';
+			} elseif ( 'settings.preset_applied' === $event_type ) {
+				$preset_code = (string) ( $meta['preset'] ?? '' );
+				$preset_name = $preset_code
+					? \CodeClove\Modules\Settings\PresetsService::get_preset_name( $preset_code )
+					: 'Education model';
+				$prefix = 'Education model applied:';
+				$detail = $preset_name;
+			} elseif ( 'academic_session.created' === $event_type ) {
+				$session_name = trim( (string) ( $meta['name'] ?? '' ) );
+				$prefix       = 'Academic year created:';
+				$detail       = $session_name ?: 'New school year added';
 			} elseif ( str_starts_with( $event_type, 'settings' ) ) {
-				$sections   = (array) ( $meta['sections'] ?? [] );
-				$sec_str    = ! empty( $sections ) ? implode( ' & ', array_map( 'ucfirst', $sections ) ) : 'General';
-				$prefix     = 'System settings updated:';
-				$detail     = "{$sec_str} configuration saved";
+				$sections = (array) ( $meta['sections'] ?? [] );
+				$labels   = array_map(
+					static fn( $sec ) => ucwords( str_replace( '_', ' ', (string) $sec ) ),
+					$sections
+				);
+				$sec_str = ! empty( $labels ) ? implode( ', ', $labels ) : 'General';
+				$prefix  = 'Settings updated:';
+				$detail  = $sec_str;
 			} else {
 				// ponytail: clean fallback for unmapped custom events
 				$clean_name = ucwords( str_replace( [ '.', '_' ], ' ', $event_type ) );
@@ -1033,7 +1060,9 @@ final class DashboardService {
 			$wpdb->prepare( 'SELECT id FROM %i WHERE deleted_at IS NULL LIMIT %d', Schema::applications(), 1 )
 		);
 		$settings   = get_option( 'codeclove_settings', [] );
-		$has_preset = ! empty( $settings['education_system']['preset'] );
+		$has_preset = ! empty( $settings['education_system']['preset'] )
+			|| ! empty( $settings['education_system']['default_academic_units'] )
+			|| 'completed' === ( $settings['onboarding']['status'] ?? 'pending' );
 
 		return [
 			'preset'    => $has_preset,

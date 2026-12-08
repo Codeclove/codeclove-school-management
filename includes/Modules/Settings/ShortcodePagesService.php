@@ -369,11 +369,13 @@ final class ShortcodePagesService {
 	}
 
 	/**
-	 * Creates or adopts all missing shortcode pages in one operation.
+	 * Creates or adopts all missing shortcode pages (or a selected subset) in one operation.
 	 *
+	 * @param string             $status Desired post status ('publish' or 'draft').
+	 * @param array<int, string>|null $keys Optional subset of shortcode page keys to create.
 	 * @return array<string, mixed>|WP_Error
 	 */
-	public function create_missing_pages( string $status = 'publish' ): array|WP_Error {
+	public function create_missing_pages( string $status = 'publish', ?array $keys = null ): array|WP_Error {
 		if ( ! current_user_can( 'publish_pages' ) ) {
 			return new WP_Error(
 				'forbidden',
@@ -383,14 +385,21 @@ final class ShortcodePagesService {
 		}
 
 		$desired_status = in_array( $status, [ 'publish', 'draft' ], true ) ? $status : 'publish';
-		$results        = [];
-		$counts         = [
+		$all_keys       = array_keys( self::get_definitions() );
+		$target_keys    = $all_keys;
+		if ( is_array( $keys ) ) {
+			$sanitized   = array_map( 'sanitize_key', $keys );
+			$target_keys = array_values( array_intersect( $all_keys, $sanitized ) );
+		}
+
+		$results = [];
+		$counts  = [
 			'created' => 0,
 			'adopted' => 0,
 			'skipped' => 0,
 		];
 
-		foreach ( array_keys( self::get_definitions() ) as $key ) {
+		foreach ( $target_keys as $key ) {
 			$res = $this->create_page(
 				$key,
 				[

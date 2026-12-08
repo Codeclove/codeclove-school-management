@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Server, Sliders, RefreshCw, AlertTriangle, LifeBuoy, FileText, Sparkles, Trash2 } from 'lucide-react'
 import { useFeedbackModal } from '@/lib/feedback-context'
 import type { Control, UseFormRegister } from 'react-hook-form'
@@ -15,6 +16,8 @@ import { Badge, Button, Card, Input, Skeleton, Spinner } from '@/components/ui'
 import { FormGroupHeader, FormCheckbox } from '../components/SettingsFormPrimitives'
 import { useConfirm } from '@/lib/confirm'
 import { __, sprintf } from '@/lib/i18n'
+import { ROUTES, PERMISSIONS } from '@/lib/constants'
+import { usePermissions } from '@/lib/permissions'
 
 interface SystemTabProps {
   settings: CodeCloveSettings
@@ -23,6 +26,9 @@ interface SystemTabProps {
 }
 
 export function SystemTab({ settings, control, register }: SystemTabProps) {
+  const navigate = useNavigate()
+  const { can } = usePermissions()
+  const canLaunchSetup = can(PERMISSIONS.SETTINGS_MANAGE)
   const confirm = useConfirm()
   const { openFeedback } = useFeedbackModal()
   const queryClient = useQueryClient()
@@ -204,6 +210,29 @@ export function SystemTab({ settings, control, register }: SystemTabProps) {
         />
 
         <div className="divide-y divide-border">
+          {canLaunchSetup && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3 first:pt-1">
+              <div className="space-y-0.5">
+                <div className="text-sm font-medium text-text">
+                  {__( 'Setup Wizard', 'codeclove-school-management' )}
+                </div>
+                <p className="text-xs text-text-muted leading-normal">
+                  {__( 'Re-open the guided setup wizard to review school profile, structure, school year, or website pages.', 'codeclove-school-management' )}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => navigate(ROUTES.SETUP)}
+                className="gap-1.5 shrink-0"
+              >
+                <Sparkles size={13} />
+                {__( 'Launch Setup Wizard', 'codeclove-school-management' )}
+              </Button>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3 first:pt-1">
             <div className="space-y-0.5">
               <div className="text-sm font-medium text-text">

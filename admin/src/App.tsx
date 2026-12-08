@@ -8,6 +8,7 @@ import { __ } from './lib/i18n'
 import AppShell from './layouts/AppShell'
 import DashboardPage   from './modules/dashboard/DashboardPage'
 import SettingsPage    from './modules/settings/SettingsPage'
+import SetupWizardPage from './modules/onboarding/SetupWizardPage'
 import SessionsPage    from './modules/academics/SessionsPage'
 import UnitsPage       from './modules/academics/UnitsPage'
 import GroupsPage      from './modules/academics/GroupsPage'
@@ -182,6 +183,7 @@ export default function App() {
               <ErrorBoundary>
                 <Routes>
             <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
+            <Route path={ROUTES.SETUP} element={<SetupWizardPage />} />
 
             <Route element={<AppShell />}>
               <Route path={ROUTES.DASHBOARD}  element={<DashboardPage />} />

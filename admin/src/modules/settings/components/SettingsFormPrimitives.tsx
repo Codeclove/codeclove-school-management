@@ -4,7 +4,7 @@
  * Uses Tier 2 form suite components (@/components/ui/form) where possible,
  * with settings-module specific composites and adaptors.
  */
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Controller,
   useController,
@@ -383,6 +383,7 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
     name: name as unknown as FieldPath<TFieldValues>,
   }) as string | undefined
   const [isUploading, setIsUploading] = useState(false)
+  const [imgError, setImgError] = useState(false)
 
   const pluginUrl = (window as unknown as { CodeCloveConfig?: { pluginUrl?: string } }).CodeCloveConfig?.pluginUrl || ''
   let defaultPreviewUrl = ''
@@ -393,6 +394,9 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
   }
 
   const previewUrl = value || defaultPreviewUrl
+  useEffect(() => {
+    setImgError(false)
+  }, [previewUrl])
   const isDefaultAsset =
     !value ||
     (Boolean(defaultPreviewUrl) && value === defaultPreviewUrl) ||
@@ -447,10 +451,15 @@ export function FormMediaUpload<TFieldValues extends FieldValues = FieldValues>(
         </div>
       )
     }
-    if (previewUrl) {
+    if (previewUrl && !imgError) {
       return (
         <div className="w-14 h-14 rounded-lg border border-border bg-bg-surface overflow-hidden flex items-center justify-center flex-shrink-0 p-1.5">
-          <img src={previewUrl} alt={label} className="w-full h-full object-contain" />
+          <img
+            src={previewUrl}
+            alt={label}
+            onError={() => setImgError(true)}
+            className="w-full h-full object-contain"
+          />
         </div>
       )
     }

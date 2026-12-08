@@ -29,6 +29,7 @@ export interface DatePickerProps {
   name?: string
   minDate?: Date | string
   maxDate?: Date | string
+  dateFormat?: string
   container?: HTMLElement | null
   modal?: boolean
   showDayOfWeek?: boolean
@@ -73,6 +74,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       name,
       minDate,
       maxDate,
+      dateFormat: propDateFormat,
       container,
       modal = true,
       showDayOfWeek = false,
@@ -85,7 +87,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     const [open, setOpen] = React.useState(false)
     const { data: settings } = useSettings()
     const portalContainer = getPortalContainer(container)
-    const dateFormat = settings?.localization?.date_format || 'd/m/Y'
+    const dateFormat = propDateFormat || settings?.localization?.date_format || 'd/m/Y'
     const weekStartsOn = Math.max(0, Math.min(6, Number(settings?.localization?.week_start_day ?? globalThis.window?.CodeCloveConfig?.wpSettings?.startOfWeek ?? 1))) as 0 | 1 | 2 | 3 | 4 | 5 | 6
     // Map PHP date format to date-fns format strings for the text input
     const formatString = React.useMemo(() => {
@@ -328,6 +330,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
             align="start"
             sideOffset={4}
             className="z-[100050] p-3 rounded-xl border border-border bg-bg-overlay shadow-modal outline-none w-auto select-none pointer-events-auto"
+            style={{ backgroundColor: 'var(--bg-overlay)' }}
             onCloseAutoFocus={(e) => e.preventDefault()}
           >
             <DayPicker

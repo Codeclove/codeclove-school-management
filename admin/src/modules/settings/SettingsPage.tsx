@@ -138,6 +138,7 @@ export default function SettingsPage() {
   }, [tabFromUrl, activeTab, visibleTabs])
 
   const currentTab = visibleTabs.find((t) => t.id === activeTab) ?? visibleTabs[0]
+  const activeTabIsProLocked = !isPro && Boolean(currentTab?.pro)
 
   const handleTabChange = (tabId: TabId) => {
     setActiveTab(tabId)
@@ -408,6 +409,7 @@ export default function SettingsPage() {
         ]}
         description={__( 'Configure school-wide modules and defaults.', 'codeclove-school-management' )}
         actions={
+          !activeTabIsProLocked &&
           activeTab !== 'activity_log' &&
           activeTab !== 'shortcodes' &&
           !isDirty &&
@@ -428,7 +430,7 @@ export default function SettingsPage() {
 
       <form onSubmit={handleSubmit(onSubmit, onFormError)} className="flex flex-col md:flex-row gap-6 items-start">
         {/* ── Sidebar nav ────────────────────────────────────────────── */}
-        <div className="w-full md:w-56 flex-shrink-0 md:sticky md:top-0">
+        <div className="w-full md:w-60 flex-shrink-0 md:sticky md:top-0">
           <Card className="p-1.5 md:p-2 border-border shadow-sm">
             <nav className="flex md:flex-col overflow-x-auto md:overflow-visible gap-1 md:gap-0.5">
               {visibleTabs.map((tab) => {

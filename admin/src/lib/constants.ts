@@ -11,6 +11,7 @@ import { queryKeys } from '../api/query-keys'
 
 export const ROUTES = {
   DASHBOARD:          '/dashboard',
+  SETUP:              '/setup',
 
   // Academics
   ACADEMICS:          '/academics',

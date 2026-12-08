@@ -77,7 +77,10 @@ export interface AcademicSession {
 export type CreateSessionPayload = Pick<
   AcademicSession,
   'name' | 'start_date' | 'end_date' | 'status'
->
+> & {
+  is_current?: boolean
+  use_default_units?: boolean
+}
 export type UpdateSessionPayload = Partial<CreateSessionPayload>
 
 export function useSessions(

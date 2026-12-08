@@ -99,11 +99,16 @@ final class SettingsController extends BaseController {
 					'callback'            => [ $this, 'apply_preset' ],
 					'permission_callback' => function ( WP_REST_Request $request ): bool { return $this->can( 'settings.manage', $request ); },
 					'args'                => [
-						'mode' => [
+						'mode'            => [
 							'required'          => true,
 							'type'              => 'string',
 							'enum'              => [ 'replace_defaults', 'missing_only', 'preview' ],
 							'sanitize_callback' => 'sanitize_text_field',
+						],
+						'preserve_locale' => [
+							'required' => false,
+							'type'     => 'boolean',
+							'default'  => false,
 						],
 					],
 				],
@@ -333,10 +338,11 @@ final class SettingsController extends BaseController {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function apply_preset( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$code = (string) $request->get_param( 'code' );
-		$mode = (string) $request->get_param( 'mode' );
+		$code            = (string) $request->get_param( 'code' );
+		$mode            = (string) $request->get_param( 'mode' );
+		$preserve_locale = (bool) $request->get_param( 'preserve_locale' );
 
-		$result = $this->presets->apply_preset( $code, $mode, $this->repository );
+		$result = $this->presets->apply_preset( $code, $mode, $this->repository, $preserve_locale );
 
 		if ( ! $result['success'] ) {
 			return $this->error( 'apply_failed', $result['data']['message'] ?? 'Preset apply failed.', 400 );
@@ -577,6 +583,25 @@ final class SettingsController extends BaseController {
 
 		$key    = sanitize_key( (string) ( $params['key'] ?? 'all' ) );
 		$status = sanitize_key( (string) ( $params['status'] ?? 'publish' ) );
+		$keys   = isset( $params['keys'] ) && is_array( $params['keys'] ) ? $params['keys'] : null;
+
+		if ( is_array( $keys ) ) {
+			$result = $this->pages_service->create_missing_pages( $status, $keys );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+
+			AuditLogger::log(
+				'settings.pages_created',
+				[
+					'mode'          => 'bulk',
+					'created_count' => $result['created_count'] ?? 0,
+					'adopted_count' => $result['adopted_count'] ?? 0,
+				]
+			);
+
+			return $this->success( $result );
+		}
 
 		if ( 'all' === $key || '' === $key ) {
 			$result = $this->pages_service->create_missing_pages( $status );

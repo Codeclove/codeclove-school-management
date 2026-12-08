@@ -84,6 +84,7 @@ final class SettingsValidator {
 			'payment_methods',
 			'finance',
 			'pages',
+			'onboarding',
 		];
 		$error = $this->reject_unknown_keys( $payload, $allowed_sections, 'settings' );
 		if ( $error ) {
@@ -115,6 +116,7 @@ final class SettingsValidator {
 				'payment_gateways' => $this->validate_payment_gateways( $values ),
 				'finance'          => $this->validate_finance( $values ),
 				'pages'            => $this->validate_pages( $values ),
+				'onboarding'       => $this->validate_onboarding( $values ),
 				default            => [],
 			};
 
@@ -1099,6 +1101,42 @@ final class SettingsValidator {
 			}
 
 			$validated[ $key ] = $page_id;
+		}
+
+		return $validated;
+	}
+
+	/**
+	 * Validates onboarding wizard state.
+	 *
+	 * @param array $values Raw section values.
+	 * @return array|WP_Error
+	 */
+	private function validate_onboarding( array $values ): array|WP_Error {
+		$allowed_keys = [ 'status', 'completed_at' ];
+		$error        = $this->reject_unknown_keys( $values, $allowed_keys, 'onboarding' );
+		if ( $error ) {
+			return $error;
+		}
+
+		$validated = [];
+
+		if ( array_key_exists( 'status', $values ) ) {
+			$status = sanitize_key( (string) $values['status'] );
+			if ( ! in_array( $status, [ 'pending', 'completed', 'skipped' ], true ) ) {
+				return $this->invalid( 'onboarding.status', 'must be pending, completed, or skipped.' );
+			}
+			$validated['status'] = $status;
+		}
+
+		if ( array_key_exists( 'completed_at', $values ) ) {
+			if ( null === $values['completed_at'] || '' === $values['completed_at'] ) {
+				$validated['completed_at'] = null;
+			} elseif ( is_string( $values['completed_at'] ) ) {
+				$validated['completed_at'] = sanitize_text_field( $values['completed_at'] );
+			} else {
+				return $this->invalid( 'onboarding.completed_at', 'must be an ISO timestamp string or null.' );
+			}
 		}
 
 		return $validated;
