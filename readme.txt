@@ -1,10 +1,10 @@
 === CodeClove School Management System ===
 Contributors: codeclove
-Tags: school management, student management, attendance, school, education
+Tags: school management, student management, attendance, student portal, fees
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,16 +16,21 @@ School management for WordPress. Students, staff, admissions, attendance, fee in
 
 Built for real schools: primary, secondary, and higher-secondary institutions across India, the US, and the UK are supported out of the box with country-specific presets for grading scales, currency, phone formats, and academic term names. Any other country works too — every setting is fully customisable.
 
-🚀 **[Try the Live Demo](https://demo.codeclove.com/school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=demo)** — full admin dashboard and student portal, no signup required.
+**[Live Demo](https://demo.codeclove.com/school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=demo)** | **[Documentation](https://docs.codeclove.com/school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=docs)** | **[Upgrade to Pro](https://codeclove.com/plugins/codeclove-school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=pro_header)** — exams, certificates, timetables, online payments, SMS & WhatsApp alerts.
 
-📖 **[Documentation](https://docs.codeclove.com/school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=docs)** — setup guides and tutorials.
+= Up and running in 4 steps =
 
-⭐ **[Upgrade to Pro](https://codeclove.com/plugins/codeclove-school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=pro_header)** — online payments, timetable builder, SMS and WhatsApp alerts.
+After activation, the **Guided Setup Wizard** walks you through configuring your school in minutes:
+
+1. **School profile & country preset** — pick India, US, UK, or custom to set currency, phone formats, and grade labels automatically.
+2. **Classes & sections** — adopt the preset academic structure or customise classes, groups, and subjects.
+3. **Academic year** — set your active session and term dates.
+4. **Public pages** — auto-create or link your Student Portal, Online Admissions, and Careers pages in one click.
 
 = What the free plugin includes =
 
 **Student management**
-Unlimited student profiles with guardian contacts, enrollment history, and printable dual-side ID cards. Bulk CSV import to onboard hundreds of students from a spreadsheet in minutes.
+Unlimited student profiles with guardian contacts, enrollment history, and printable dual-side ID cards. Bulk CSV import to onboard hundreds of students from a spreadsheet in minutes, plus safe trash and restore before permanent deletion.
 
 **Online admissions**
 Embed `[codeclove_admission_form]` on any page. Review applications in the admin, then convert an applicant to an enrolled student in one click.
@@ -34,16 +39,22 @@ Embed `[codeclove_admission_form]` on any page. Review applications in the admin
 Mark Present, Absent, Late, or Excused per student and generate instant daily summary reports. Staff attendance is tracked separately.
 
 **Fee invoicing and receipts**
-Define fee heads per class, generate invoices, and record offline payments with printable, branded receipts.
+Define fee heads per class, generate printable itemized invoices, track overdue balances, and record offline payments with branded receipts.
 
-**Staff directory**
-Teacher and admin records with roles, contact information, class assignments, and secure links to WordPress user accounts.
+**Staff directory & recruitment**
+Teacher and admin records with roles, contact information, class assignments, and secure links to WordPress user accounts. Accept online staff job applications via `[codeclove_staff_application_form]` and let applicants track their status.
 
 **Academic structure**
 Sessions, terms, classes, groups, and subjects — organised the way your school actually works, not around software limitations.
 
 **Student and parent portal**
 `[codeclove_portal]` gives students and guardians a self-service frontend view of attendance records, timetable, and fee invoices — no third-party portal app required.
+
+**Noticeboard & scheduled announcements**
+Publish school-wide or targeted announcements and schedule them ahead of time for students, parents, and staff.
+
+**Email templates & custom branding**
+Customize automated email notification templates with a built-in test sender, configure custom prefixes and numbering for student IDs, staff IDs, and invoices, and brand the WordPress login screen for portal users.
 
 **Role-based access control**
 Predefined roles for Principals, Teachers, Accountants, and Receptionists. WordPress administrators bypass all checks automatically.
@@ -64,25 +75,41 @@ Run the setup wizard, choose your country, and the plugin configures itself:
 * 🇮🇳 **India** — INR currency, Indian phone format, CBSE/ICSE class naming, Hindi-compatible date fields.
 * 🇺🇸 **United States** — USD, K-12 grade labels, US phone format, semester/quarter terms.
 * 🇬🇧 **United Kingdom** — GBP, Key Stage labels, UK phone format, term naming.
-* 🌍 **Any other country** — all labels, currency symbols, date formats, and academic terms are fully customisable.
+* 🌍 **Custom / International** — configure your own currency, date format, grading scales, and academic terms.
+
+= Available shortcodes =
+
+Embed public-facing features on any WordPress page (or auto-generate them from the Setup Wizard and Settings):
+
+* `[codeclove_portal]` — Self-service Parent & Student Portal (attendance, timetable, fee invoices).
+* `[codeclove_admission_form]` — Online student admission application form.
+* `[codeclove_application_status]` — Public admission status lookup for applicants.
+* `[codeclove_inquiry_form]` — Prospective student/parent inquiry form.
+* `[codeclove_staff_application_form]` — Online staff recruitment application form.
+* `[codeclove_staff_application_status]` — Staff application status lookup.
 
 = Free vs Pro comparison =
 
 **Included in Free and Pro:**
 
-* Unlimited student & staff records
-* Country presets for India, US, and UK
-* Student & guardian self-service portal
-* Daily attendance register (student & staff)
-* Fee heads, invoicing & offline payments
+* Unlimited student, guardian & staff records
+* 4-step guided setup wizard with India, US, and UK presets
+* Student & guardian self-service portal (`[codeclove_portal]`)
+* Daily attendance register (student & staff) with summary reports
+* Fee heads, invoicing, offline payments & printable branded receipts
+* Online admissions & 1-click applicant-to-student conversion
+* Printable dual-side student ID cards & bulk CSV student import
+* Role-based access control, command palette & independent dark mode
 
 **Pro only:**
 
-* Online payments — Stripe, PayPal, Razorpay, UPI
-* Drag-and-drop timetable & substitution manager
-* SMS & WhatsApp notifications — Twilio, MSG91
+* Examinations & report cards — exam schedules, marks entry, grading scales, admit cards, and tabulation ledgers
+* Certificates & public verification — issue student certificates with built-in verification
+* Timetable & substitution manager — weekly schedules, clash detection, auto-fill, and daily teacher substitutions
+* Online payments — Stripe and PayPal fee collection
+* SMS, WhatsApp & in-app alerts — Twilio, MSG91, Vonage, Fast2SMS, and Meta WhatsApp Cloud API
 * 1-click session rollover & batch student promotion
-* Granular role permissions builder
+* Activity & audit log — track administrative and staff changes
 * Priority engineering support
 
 👉 **[View Pro features, pricing, and live demo →](https://codeclove.com/plugins/codeclove-school-management-pro/?utm_source=wporg&utm_medium=readme&utm_campaign=pro_cta)**
@@ -145,21 +172,34 @@ Add `[codeclove_admission_form]` to any page. Applicants fill in the form on the
 
 Yes. All user-facing strings use the `codeclove-school-management` text domain and are ready for translation via standard WordPress translation tools.
 
+= Can I import existing students from a spreadsheet or CSV? =
+
+Yes. Use the built-in bulk CSV importer to onboard hundreds of students and guardian contacts in minutes.
+
+= Can teachers, accountants, and receptionists have separate restricted access? =
+
+Yes. The free plugin includes predefined roles for Principals, Teachers, Accountants, and Receptionists, each scoped to the screens they need. WordPress administrators bypass all checks automatically.
+
+= Can I print student ID cards and fee receipts? =
+
+Yes. Student profiles include printable dual-side ID cards, and recorded fee payments generate printable, branded receipts.
+
 = Where is the source code? =
 
 The full React and TypeScript source is available at [github.com/Codeclove/codeclove-school-management](https://github.com/Codeclove/codeclove-school-management).
 
 == Screenshots ==
 
-1. Dashboard — attendance summaries, key metrics, and recent activity at a glance.
-2. Student directory — profiles, guardian details, and academic enrolments.
-3. Daily attendance register — one-click marking with Present, Absent, Late, and Excused statuses.
-4. Academic management — sessions, classes, units, and subjects with country presets.
-5. Invoicing — define fee types, generate invoices, and record offline payments.
-6. Student profile and ID card — full academic record with printable dual-side ID card.
-7. Roles and permissions — access control matrix for staff and administrators.
-8. Command palette — global search for students, pages, shortcuts, and actions.
-9. Dark mode — full dark theme for the admin interface.
+1. Dashboard — real-time attendance, fee collection metrics, and daily activity at a glance.
+2. Guided Setup Wizard — pick your country preset to auto-configure currency, grades, and terms.
+3. Parent & Student Portal — self-service frontend view for attendance, timetable, and fee invoices.
+4. Daily Attendance — mark student and staff attendance in seconds with instant summary reports.
+5. Fee Invoicing & Receipts — define fee heads per class, track overdue balances, and print branded receipts.
+6. Online Admissions — capture applications on your site and convert applicants to students in one click.
+7. Student Profiles & ID Cards — full enrollment history, guardian contacts, and printable dual-side ID cards.
+8. Command Palette & Dark Mode — jump to any student or screen instantly in a full independent dark theme.
+9. Timetable & Substitutions (Pro) — visual weekly schedules, clash detection, and daily teacher substitutions.
+10. Roles & Permissions — granular access control matrix for Principals, Teachers, Accountants, and Receptionists.
 
 == Source Code ==
 
@@ -178,6 +218,9 @@ Third-party libraries included in the compiled output:
 All bundled libraries are open-source and GPL-compatible.
 
 == Upgrade Notice ==
+
+= 1.1.7 =
+Routine maintenance update with clearer plugin listing details and improved request stability. Recommended for all users.
 
 = 1.1.6 =
 Adds a guided 4-step setup wizard for school profile, classes, academic year, and public pages, plus post-setup dashboard guidance.
@@ -202,6 +245,7 @@ Compliance and stability update. Fixes sidebar navigation, Pro settings tabs, an
 
 = 1.0.7 =
 Security and compliance update. Removes in-dashboard external feedback from the free version, hardens staff endpoint security to prevent privilege escalation, and replaces dev-server probes with the WordPress HTTP API. Recommended for all users.
+
 == External Services ==
 
 This plugin makes no background or automatic network requests. The one external connection below is strictly opt-in and triggered only by an explicit administrator action.
@@ -226,6 +270,10 @@ The voluntary deactivation survey (shown only when an administrator deactivates 
 For full details see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
+
+= 1.1.7 =
+* Improved: Plugin Listing: Updated WordPress.org screenshot descriptions and plugin details for clearer feature previews.
+* Fixed: System Stability: Resolved an internal route configuration issue for smoother admin and portal requests.
 
 = 1.1.6 =
 * Added: Guided Setup Wizard: Launch step-by-step setup after activation for school profile, classes, school year, and pages.

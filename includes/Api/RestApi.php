@@ -25,7 +25,7 @@ final class RestApi {
 	/**
 	 * The CodeClove REST API namespace and version.
 	 */
-	public const NAMESPACE = 'codeclove/v1';
+	public const API_NAMESPACE = 'codeclove/v1';
 
 	/**
 	 * Registers all module REST routes.

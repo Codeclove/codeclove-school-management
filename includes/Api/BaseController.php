@@ -36,7 +36,7 @@ abstract class BaseController extends WP_REST_Controller {
 	 *
 	 * @var string
 	 */
-	protected $namespace = RestApi::NAMESPACE;
+	protected $namespace = RestApi::API_NAMESPACE;
 
 	/**
 	 * Default per-page limit for paginated list endpoints.
