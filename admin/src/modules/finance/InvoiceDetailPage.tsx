@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Calendar,
   CreditCard,
+  Download,
   Mail,
   Phone,
   User,
@@ -30,6 +31,7 @@ import { useToast } from '@/lib/toast'
 import { useConfirm } from '@/lib/confirm'
 import { useLabels } from '@/lib/labels'
 import { useFormatter } from '@/lib/formatter'
+import { api } from '@/lib/api-client'
 import { printElement } from '@/lib/print'
 import PrintInvoiceSheet from './PrintInvoiceSheet'
 import { UnifiedCheckoutModal } from './components/UnifiedCheckoutModal'
@@ -252,6 +254,22 @@ export default function InvoiceDetailPage() {
                 {!isClosed && (
                   <Button size="sm" variant="secondary" onClick={handleOpenEdit}>
                     {__('Edit Details', 'codeclove-school-management')}
+                  </Button>
+                )}
+                {isPro && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      void api.download(
+                        `invoices/${invoice.id}/pdf?download=1`,
+                        `${invoice.invoice_number || `invoice-${invoice.id}`}.pdf`
+                      )
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <Download className="h-4 w-4" />
+                    {__('Download PDF', 'codeclove-school-management')}
                   </Button>
                 )}
                 <Button

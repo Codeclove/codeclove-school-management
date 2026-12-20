@@ -261,6 +261,7 @@ export type ShortcodePageKey =
   | 'application_status'
   | 'staff_application_form'
   | 'staff_application_status'
+  | 'mobile_app'
 
 export type PageSettings = Record<ShortcodePageKey, number>
 
@@ -624,7 +625,7 @@ export interface ShortcodePageWarning {
 
 export interface ShortcodePageItem {
   key: ShortcodePageKey
-  section: 'portal' | 'admissions' | 'careers'
+  section: 'portal' | 'admissions' | 'careers' | 'mobile'
   shortcode: string
   code: string
   label: string

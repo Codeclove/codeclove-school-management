@@ -83,4 +83,42 @@ export const portalApi = {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   },
+
+  /** Downloads a binary PDF stream from a portal endpoint using the WP REST nonce. */
+  async download(path: string, filename: string, params?: Record<string, string | number | boolean | undefined>): Promise<void> {
+    const cleanPath = path.replace(/^\/+/, '')
+    let fullUrl = cleanPath ? `${getBaseUrl()}/${cleanPath}` : getBaseUrl()
+    if (params) {
+      const searchParams = new URLSearchParams()
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined) {
+          searchParams.append(key, String(value))
+        }
+      }
+      const qs = searchParams.toString()
+      if (qs) {
+        fullUrl += (fullUrl.includes('?') ? '&' : '?') + qs
+      }
+    }
+
+    const headers = new Headers()
+    const nonce = getNonce()
+    if (nonce) {
+      headers.set('X-WP-Nonce', nonce)
+    }
+
+    const response = await fetch(fullUrl, { credentials: 'same-origin', headers })
+    if (!response.ok) {
+      throw new ApiError('portal_download_error', `Request failed with HTTP status ${response.status}`, response.status)
+    }
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(objectUrl)
+  },
 }

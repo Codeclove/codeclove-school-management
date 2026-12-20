@@ -35,6 +35,7 @@ import {
 
  import { formatRoomName, getBreakBetweenSlots, getGreeting, getSlotStatus } from '../../lib/schedule'
  import { DashboardCalendar } from './components/DashboardCalendar'
+ import { MobileAppBanner } from './components/MobileAppBanner'
  // ─── Component ────────────────────────────────────────────────────────────────
 export const DashboardPage: React.FC = () => {
   const { currentStudent } = usePortal()
@@ -127,7 +128,9 @@ export const DashboardPage: React.FC = () => {
            </div>
          </div>
        </div>
- 
+
+       <MobileAppBanner />
+
        {/* ─── 2. Metric Stat Cards (3 Core Pillars) ───────────────────────────────── */}
        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
          {/* Attendance Rate */}

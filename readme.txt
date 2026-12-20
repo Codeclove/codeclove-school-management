@@ -4,7 +4,7 @@ Tags: school management, student management, attendance, student portal, fees
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -219,6 +219,9 @@ All bundled libraries are open-source and GPL-compatible.
 
 == Upgrade Notice ==
 
+= 1.1.8 =
+Adds pacing safeguards for fee reminders and announcements, clearer edition comparisons, and cleaner invoice print actions.
+
 = 1.1.7 =
 Routine maintenance update with clearer plugin listing details and improved request stability. Recommended for all users.
 
@@ -270,6 +273,11 @@ The voluntary deactivation survey (shown only when an administrator deactivates 
 For full details see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
+
+= 1.1.8 =
+* Improved: Fee Reminders & Notices: Added automatic pacing safeguards to prevent duplicate payment reminders and accidental notice floods.
+* Improved: Edition Comparison: Organized the Free vs. Pro overview by feature group for clearer capability comparisons.
+* Fixed: Invoice & Receipt Actions: Ensured free editions show print actions cleanly without unavailable PDF download buttons.
 
 = 1.1.7 =
 * Improved: Plugin Listing: Updated WordPress.org screenshot descriptions and plugin details for clearer feature previews.

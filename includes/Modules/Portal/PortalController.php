@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use CodeClove\Api\BaseController;
+use CodeClove\Modules\Finance\FinanceService;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -129,6 +130,7 @@ final class PortalController extends BaseController {
 				],
 			]
 		);
+
 
 
 		// Academics & Subjects View
@@ -498,4 +500,5 @@ final class PortalController extends BaseController {
 		$result = $this->service->get_certificates( $student_id );
 		return $this->success( $result );
 	}
+
 }

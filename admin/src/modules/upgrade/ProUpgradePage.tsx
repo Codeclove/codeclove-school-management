@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { Fragment, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Sparkles,
@@ -16,8 +16,96 @@ import {
   TrendingUp,
   History,
   FileCheck,
+  QrCode,
 } from 'lucide-react'
-import { __ } from '@/lib/i18n'
+import { __, sprintf } from '@/lib/i18n'
+
+interface ComparisonRow {
+  label: string
+  free: boolean
+  pro: boolean
+  featureKey?: string
+}
+
+interface ComparisonGroup {
+  title: string
+  rows: ComparisonRow[]
+}
+
+const COMPARISON_GROUPS: ComparisonGroup[] = [
+  {
+    title: __( 'Core School Management', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Unlimited Student Records & Profiles', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Staff & Faculty Management', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Academic Sessions, Terms & Subjects', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Daily Student Attendance Marking & Logs', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Multi-Country Presets (IN, US, GB)', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Bulk CSV Spreadsheet Import (Students & Staff)', 'codeclove-school-management' ), free: true, pro: true },
+    ],
+  },
+  {
+    title: __( 'Web Portal & Public Pages', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Student & Guardian Web Portal (Attendance, Fees & Academics)', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Online Admissions & Public Inquiry/Application Forms', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Careers & Staff Recruitment Forms & Status Lookup', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Pages & Shortcodes Provisioning Manager', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Portal Class Timetables & Schedules Viewer', 'codeclove-school-management' ), free: false, pro: true },
+    ],
+  },
+  {
+    title: __( 'Mobile Companion App (Android & iOS)', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Mobile Companion App Access (Student, Guardian & Staff)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'Teacher Mode (Today’s Schedule, Attendance Register & Notices)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'QR Pairing Poster & Built-In Mobile API Health Check', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'Public Onboarding Page ([codeclove_mobile_app]) & Web Portal Banner', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'Real-Time Push Notifications (No Firebase Setup Needed)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'Managed Multi-School Push Relay & Device Token Cleanup', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+    ],
+  },
+  {
+    title: __( 'Academics & Examinations', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Examinations, Marks Entry & Report Cards', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'examinations' },
+      { label: __( 'Weekly Timetable Matrix & Teacher Substitutions', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'timetable' },
+      { label: __( 'Custom Certificate Studio & QR Public Verification', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'certificates' },
+      { label: __( 'Automated Batch Student Promotion Rollover', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'promotion' },
+    ],
+  },
+  {
+    title: __( 'Finance & Payments', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Fee Types, Invoicing & Manual Receipts', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Online Payment Gateways (Stripe & Razorpay)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'payment_gateways' },
+      { label: __( 'Financial Analytics & Revenue Breakdown Charts', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'Fee Defaulters Reports & Overdue Auditing', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'defaulters' },
+      { label: __( 'Automated Overdue Recalculation Cron', 'codeclove-school-management' ), free: false, pro: true },
+    ],
+  },
+  {
+    title: __( 'Alerts & Messaging', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'Email Alerts & Fee Reminder Templates', 'codeclove-school-management' ), free: true, pro: true },
+      { label: __( 'Multi-Gateway SMS Notifications (Twilio, Vonage, MSG91, Fast2SMS)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'sms' },
+      { label: __( 'WhatsApp Business Alerts', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'Digital Noticeboard & Announcements Broadcast', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'Portal In-App Alerts', 'codeclove-school-management' ), free: false, pro: true },
+    ],
+  },
+  {
+    title: __( 'Security, Admin & Support', 'codeclove-school-management' ),
+    rows: [
+      { label: __( 'System Activity Log & Full Audit Trail', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'audit_log' },
+      { label: __( 'Granular Custom Role & Permission Matrix', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'One-Click In-Dashboard Automatic Updates', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'Direct Email & Helpdesk Support', 'codeclove-school-management' ), free: false, pro: true },
+    ],
+  },
+]
+
+const TOTAL_COMPARISON_FEATURES = COMPARISON_GROUPS.reduce((sum, group) => sum + group.rows.length, 0)
 
 
 export default function ProUpgradePage() {
@@ -134,6 +222,19 @@ export default function ProUpgradePage() {
         __( 'Printable student report cards and comprehensive class tabulation ledgers', 'codeclove-school-management' ),
       ],
     },
+    {
+      id: 'mobile_app',
+      title: __( 'Mobile Companion App (Android & iOS)', 'codeclove-school-management' ),
+      description: __( 'Give teachers, students, and guardians instant mobile access with zero-typing QR pairing, a ready-made onboarding page, and real-time push alerts — no Firebase setup needed.', 'codeclove-school-management' ),
+      icon: QrCode,
+      badge: __( 'Mobile App', 'codeclove-school-management' ),
+      perks: [
+        __( 'Public [codeclove_mobile_app] onboarding page, printable QR poster & Web Portal banner', 'codeclove-school-management' ),
+        __( 'Real-time push alerts for absences, announcements, invoices, fee reminders, and exams', 'codeclove-school-management' ),
+        __( 'Teacher Mode with today’s timetable, attendance register, and notice publishing', 'codeclove-school-management' ),
+        __( 'Built-in Mobile API Health Check & rate-limited multi-school push relay', 'codeclove-school-management' ),
+      ],
+    },
   ], [])
 
   return (
@@ -214,7 +315,7 @@ export default function ProUpgradePage() {
                 }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white/80 hover:text-white transition-colors"
               >
-                <span>{__( 'Compare all 24 features', 'codeclove-school-management' )}</span>
+                <span>{sprintf( __( 'Compare all %d features', 'codeclove-school-management' ), TOTAL_COMPARISON_FEATURES )}</span>
                 <ArrowRight size={14} />
               </a>
             </div>
@@ -371,65 +472,50 @@ export default function ProUpgradePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {([
-                  [__( 'Unlimited Student Records & Profiles', 'codeclove-school-management' ), true, true],
-                  [__( 'Staff & Faculty Management', 'codeclove-school-management' ), true, true],
-                  [__( 'Academic Sessions, Terms & Subjects', 'codeclove-school-management' ), true, true],
-                  [__( 'Daily Student Attendance Marking & Logs', 'codeclove-school-management' ), true, true],
-                  [__( 'Multi-Country Presets (IN, US, GB)', 'codeclove-school-management' ), true, true],
-                  [__( 'Online Admissions & Public Application Form', 'codeclove-school-management' ), true, true],
-                  [__( 'Fee Types, Invoicing & Manual Receipts', 'codeclove-school-management' ), true, true],
-                  [__( 'Bulk CSV Spreadsheet Import (Students & Staff)', 'codeclove-school-management' ), true, true],
-                  [__( 'Examinations, Marks Entry & Report Cards', 'codeclove-school-management' ), false, true, 'examinations'],
-                  [__( 'Online Payment Gateways (Stripe & Razorpay)', 'codeclove-school-management' ), false, true, 'payment_gateways'],
-                  [__( 'Financial Analytics & Revenue Breakdown Charts', 'codeclove-school-management' ), false, true],
-                  [__( 'Fee Defaulters Reports & Overdue Auditing', 'codeclove-school-management' ), false, true, 'defaulters'],
-                  [__( 'Student & Guardian Portal (Attendance, Fees & Academics)', 'codeclove-school-management' ), true, true],
-                  [__( 'Portal Class Timetables & Schedules Viewer', 'codeclove-school-management' ), false, true],
-                  [__( 'Weekly Timetable Matrix & Teacher Substitutions', 'codeclove-school-management' ), false, true, 'timetable'],
-                  [__( 'Custom Certificate Studio & QR Public Verification', 'codeclove-school-management' ), false, true, 'certificates'],
-                  [__( 'Automated Overdue Recalculation Cron', 'codeclove-school-management' ), false, true],
-                  [__( 'Multi-Gateway SMS Notifications (Twilio, Vonage, MSG91, Fast2SMS)', 'codeclove-school-management' ), false, true, 'sms'],
-                  [__( 'Digital Noticeboard & Announcements Broadcast', 'codeclove-school-management' ), false, true],
-                  [__( 'Portal In-App Alerts & Push Notifications', 'codeclove-school-management' ), false, true],
-                  [__( 'Automated Batch Student Promotion Rollover', 'codeclove-school-management' ), false, true, 'promotion'],
-                  [__( 'System Activity Log & Full Audit Trail', 'codeclove-school-management' ), false, true, 'audit_log'],
-                  [__( 'Granular Custom Role & Permission Matrix', 'codeclove-school-management' ), false, true],
-                  [__( 'One-Click In-Dashboard Automatic Updates', 'codeclove-school-management' ), false, true],
-                  [__( 'Early Access to New Country Presets & Features', 'codeclove-school-management' ), false, true],
-                  [__( 'Direct Email & Helpdesk Support', 'codeclove-school-management' ), false, true],
-                ] as const).map(([label, free, pro, featureKey]) => {
-                  const isRowTargeted = Boolean(featureKey && featureKey === highlightedFeature)
-
-                  return (
-                    <tr
-                      key={label}
-                      className={`transition-colors ${
-                        isRowTargeted
-                          ? 'bg-amber-500/10 font-bold border-l-4 border-l-amber-500'
-                          : ''
-                      }`}
-                    >
-                      <td className="py-3 px-4 font-medium text-text">
-                        <div className="flex items-center gap-2">
-                          <span>{label}</span>
-                          {isRowTargeted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">
-                              <Sparkles size={10} className="text-amber-500 fill-amber-500" />
-                              <span>{__( 'Requested Feature', 'codeclove-school-management' )}</span>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        {free ? <CheckCircle2 size={16} className="text-emerald-500 mx-auto" /> : <XCircle size={16} className="text-text-muted/40 mx-auto" />}
-                      </td>
-                      <td className={`py-3 px-4 text-center ${isRowTargeted ? 'bg-amber-500/15' : 'bg-brand/5'}`}>
-                        {pro ? <CheckCircle2 size={16} className="text-emerald-500 mx-auto" /> : <XCircle size={16} className="text-text-muted/40 mx-auto" />}
+                {COMPARISON_GROUPS.map((group) => (
+                  <Fragment key={group.title}>
+                    <tr className="bg-bg-surface/70">
+                      <td
+                        colSpan={3}
+                        className="py-2 px-4 text-2xs font-bold uppercase tracking-wider text-text-muted"
+                      >
+                        {group.title}
                       </td>
                     </tr>
-                  )
-                })}
+                    {group.rows.map(({ label, free, pro, featureKey }) => {
+                      const isRowTargeted = Boolean(featureKey && featureKey === highlightedFeature)
+
+                      return (
+                        <tr
+                          key={label}
+                          className={`transition-colors ${
+                            isRowTargeted
+                              ? 'bg-amber-500/10 font-bold border-l-4 border-l-amber-500'
+                              : ''
+                          }`}
+                        >
+                          <td className="py-3 px-4 font-medium text-text">
+                            <div className="flex items-center gap-2">
+                              <span>{label}</span>
+                              {isRowTargeted && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">
+                                  <Sparkles size={10} className="text-amber-500 fill-amber-500" />
+                                  <span>{__( 'Requested Feature', 'codeclove-school-management' )}</span>
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            {free ? <CheckCircle2 size={16} className="text-emerald-500 mx-auto" /> : <XCircle size={16} className="text-text-muted/40 mx-auto" />}
+                          </td>
+                          <td className={`py-3 px-4 text-center ${isRowTargeted ? 'bg-amber-500/15' : 'bg-brand/5'}`}>
+                            {pro ? <CheckCircle2 size={16} className="text-emerald-500 mx-auto" /> : <XCircle size={16} className="text-text-muted/40 mx-auto" />}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </Fragment>
+                ))}
               </tbody>
             </table>
           </div>

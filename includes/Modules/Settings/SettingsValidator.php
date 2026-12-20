@@ -1073,14 +1073,17 @@ final class SettingsValidator {
 	 * @return array|WP_Error
 	 */
 	private function validate_pages( array $values ): array|WP_Error {
-		$allowed_keys = [
-			'portal',
-			'inquiry_form',
-			'admission_form',
-			'application_status',
-			'staff_application_form',
-			'staff_application_status',
-		];
+		$allowed_keys = (array) apply_filters(
+			'codeclove_shortcode_page_keys',
+			[
+				'portal',
+				'inquiry_form',
+				'admission_form',
+				'application_status',
+				'staff_application_form',
+				'staff_application_status',
+			]
+		);
 		$error = $this->reject_unknown_keys( $values, $allowed_keys, 'pages' );
 		if ( $error ) {
 			return $error;

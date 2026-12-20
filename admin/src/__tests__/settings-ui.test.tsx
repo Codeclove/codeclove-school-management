@@ -220,6 +220,7 @@ describe('Settings & Letterhead UI Components', () => {
         'activity_log',
         'gateways',
         'in_app_notifications',
+        'mobile_app',
         'sms_notifications',
         'whatsapp_notifications',
       ])
@@ -234,6 +235,7 @@ describe('Settings & Letterhead UI Components', () => {
       ['sms_notifications', 'SMS Delivery'],
       ['whatsapp_notifications', 'WhatsApp Delivery'],
       ['in_app_notifications', 'In-App Notifications'],
+      ['mobile_app', 'Loading mobile app settings'],
       ['activity_log', 'Search actor or event'],
     ] as const)('renders Pro settings tab "%s" cleanly', (tabId, expectedMarker) => {
       const TabComponent = proSettingsTabs[tabId]

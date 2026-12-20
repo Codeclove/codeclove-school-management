@@ -698,6 +698,8 @@ $wa_tpl  = $notifications['whatsapp_templates']['fee_reminder'] ?? [];
 		$student_id = isset( $invoice['student_id'] ) ? intval( $invoice['student_id'] ) : 0;
 		$info       = $student_id ? $this->get_student_and_guardian( $student_id ) : null;
 
+		do_action( 'codeclove_fee_reminder_requested', $invoice_id, $invoice );
+
 		// Guardian email
 		if ( ! empty( $tpl['send_to_guardian'] ) ) {
 			$recipient_email = $invoice['guardian_email'] ?? '';
@@ -735,7 +737,7 @@ $wa_tpl  = $notifications['whatsapp_templates']['fee_reminder'] ?? [];
 			}
 		}
 
-		return $email_sent || $sms_sent || $wa_sent;
+		return $email_sent || $sms_sent || $wa_sent || (bool) apply_filters( 'codeclove_fee_reminder_push_queued', false, $invoice_id, $invoice );
 	}
 
 	/**
@@ -1547,7 +1549,15 @@ $wa_tpl  = $notifications['whatsapp_templates']['fee_reminder'] ?? [];
 			'created_at'   => current_time( 'mysql' ),
 		] );
 
-		return $inserted ? (int) $wpdb->insert_id : new WP_Error( 'db_error', __( 'Failed to save announcement.', 'codeclove-school-management' ), [ 'status' => 500 ] );
+		if ( ! $inserted ) {
+			return new WP_Error( 'db_error', __( 'Failed to save announcement.', 'codeclove-school-management' ), [ 'status' => 500 ] );
+		}
+
+		$insert_id = (int) $wpdb->insert_id;
+
+		do_action( 'codeclove_announcement_created', $insert_id, $data );
+
+		return $insert_id;
 	}
 
 	/**

@@ -65,6 +65,7 @@ describe('Settings Pro Direct Upgrade Links', () => {
     expect(html).toContain('SMS Alerts')
     expect(html).toContain('WhatsApp Alerts')
     expect(html).toContain('In-App Alerts')
+    expect(html).toContain('Mobile App')
     expect(html).toContain('Activity Log')
 
     // Amber PRO badge should be rendered
@@ -94,6 +95,7 @@ describe('Settings Pro Direct Upgrade Links', () => {
     // Verify direct data-pro-upgrade links
     expect(html).toContain('data-pro-upgrade="/pro-upgrade?feature=payment_gateways"')
     expect(html).toContain('data-pro-upgrade="/pro-upgrade?feature=sms"')
+    expect(html).toContain('data-pro-upgrade="/pro-upgrade?feature=mobile_app"')
     expect(html).toContain('data-pro-upgrade="/pro-upgrade?feature=audit_log"')
   })
 
@@ -102,6 +104,7 @@ describe('Settings Pro Direct Upgrade Links', () => {
     expect(PRO_TAB_UPGRADE_MAP.sms_notifications).toBe('sms')
     expect(PRO_TAB_UPGRADE_MAP.whatsapp_notifications).toBe('sms')
     expect(PRO_TAB_UPGRADE_MAP.in_app_notifications).toBe('sms')
+    expect(PRO_TAB_UPGRADE_MAP.mobile_app).toBe('mobile_app')
     expect(PRO_TAB_UPGRADE_MAP.activity_log).toBe('audit_log')
   })
 
@@ -126,6 +129,7 @@ describe('Settings Pro Direct Upgrade Links', () => {
     // Pro tabs should be visible
     expect(html).toContain('Payment Gateways')
     expect(html).toContain('SMS Alerts')
+    expect(html).toContain('Mobile App')
 
     // Nav items should NOT contain the amber PRO tag or data-pro-upgrade
     expect(html).not.toMatch(/Payment Gateways[\s\S]*?bg-amber-500\/15 text-amber-500 border border-amber-500\/25[\s\S]*?PRO/)

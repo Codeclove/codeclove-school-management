@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Building2,
   CreditCard,
+  Download,
   FileText,
   GraduationCap,
   Printer,
@@ -27,6 +28,7 @@ import { type SchoolSettings } from '@/components/ui/PrintLetterhead'
 import { formatCurrency, formatDate } from '../../lib/formatter'
 import { usePortal } from '../../lib/portal-context'
 import { usePortalLabels } from '../../lib/labels'
+import { portalApi } from '../../lib/api-client'
 import { Badge, Button, Card, CardContent, TableRoot, Thead, Tbody, Tr, Th, Td } from '@/components/ui'
 import { PrintInvoiceSheet, printElement } from '@/components/print'
 import { PortalPaymentMethodSelector, type PortalPaymentSuccessResult } from './PortalPaymentMethodSelector'
@@ -224,6 +226,24 @@ export const InvoiceStatementView: React.FC<InvoiceStatementViewProps> = ({
 
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
+          {isPro && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                void portalApi.download(
+                  `invoices/${invoice.id}/pdf`,
+                  `${invoice.invoice_number || `invoice-${invoice.id}`}.pdf`,
+                  { download: 1, student_id: currentStudent?.id }
+                )
+              }}
+              className="h-8 px-3 text-xs font-semibold rounded-lg gap-1.5 border border-border/80 hover:border-border hover:bg-bg-base shadow-sm"
+            >
+              <Download className="w-3.5 h-3.5 text-text-subtle" />
+              <span>{__( 'Download PDF', 'codeclove-school-management' )}</span>
+            </Button>
+          )}
+
           <Button
             variant="secondary"
             size="sm"

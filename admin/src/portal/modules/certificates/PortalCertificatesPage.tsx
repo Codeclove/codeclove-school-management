@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   FileCheck2,
@@ -338,13 +339,29 @@ export const PortalCertificatesPage: React.FC = () => {
               )}
 
               <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void portalApi.download(
+                    `certificates/${selectedCert.id}/pdf`,
+                    `${selectedCert.certificate_no || `certificate-${selectedCert.id}`}.pdf`,
+                    { download: 1, student_id: currentStudent?.id }
+                  )
+                }}
+                className="h-8 px-3.5 text-xs font-semibold gap-1.5 shadow-xs cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>{__( 'Download PDF', 'codeclove-school-management' )}</span>
+              </Button>
+
+              <Button
                 variant="default"
                 size="sm"
                 onClick={() => setPrintingCert(selectedCert)}
                 className="h-8 px-3.5 text-xs font-semibold gap-1.5 shadow-xs cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" />
-                <span>{__( 'Print / Download PDF', 'codeclove-school-management' )}</span>
+                <span>{__( 'Print', 'codeclove-school-management' )}</span>
               </Button>
             </div>
           </div>

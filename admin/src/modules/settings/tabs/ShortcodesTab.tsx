@@ -20,6 +20,7 @@ import {
   RotateCcw,
   Search,
   Send,
+  Smartphone,
   Unlink,
   Wrench,
   X,
@@ -55,7 +56,7 @@ import { cn } from '@/lib/utils'
 import { __, sprintf } from '@/lib/i18n'
 
 const SECTIONS: Array<{
-  id: 'portal' | 'admissions' | 'careers'
+  id: 'portal' | 'mobile' | 'admissions' | 'careers'
   title: string
   description: string
   icon: LucideIcon
@@ -65,6 +66,12 @@ const SECTIONS: Array<{
     title: __( 'Student & Parent Portal', 'codeclove-school-management' ),
     description: __( 'Self-service portal page for students and guardians.', 'codeclove-school-management' ),
     icon: LayoutDashboard,
+  },
+  {
+    id: 'mobile',
+    title: __( 'Mobile App', 'codeclove-school-management' ),
+    description: __( 'Public onboarding page with QR code, setup steps, and Copy URL button.', 'codeclove-school-management' ),
+    icon: Smartphone,
   },
   {
     id: 'admissions',

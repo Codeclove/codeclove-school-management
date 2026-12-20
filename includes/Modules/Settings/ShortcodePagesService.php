@@ -60,7 +60,7 @@ final class ShortcodePagesService {
 	 * @return array<string, array<string, string>>
 	 */
 	public static function get_definitions(): array {
-		return [
+		$definitions = [
 			'portal'                   => [
 				'key'           => 'portal',
 				'section'       => 'portal',
@@ -134,6 +134,8 @@ final class ShortcodePagesService {
 				'feature_flag'  => 'staff_onboarding.enable_status_lookup',
 			],
 		];
+
+		return (array) apply_filters( 'codeclove_shortcode_page_definitions', $definitions );
 	}
 
 	/**

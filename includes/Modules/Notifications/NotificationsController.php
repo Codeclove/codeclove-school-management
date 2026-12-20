@@ -253,12 +253,24 @@ final class NotificationsController extends BaseController {
 	 * Sends a manual invoice payment reminder.
 	 */
 	public function send_invoice_reminder( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = (int) $request->get_param( 'id' );
+		$id      = (int) $request->get_param( 'id' );
+		$user_id = (int) get_current_user_id();
+
+		if ( ! $this->check_rate_limit( 'invoice_reminder_u' . $user_id, 30, 600 ) ) {
+			return $this->error( 'rate_limit_exceeded', __( 'Too many payment reminder requests. Please try again later.', 'codeclove-school-management' ), 429 );
+		}
+
+		$cooldown_key = 'codeclove_rem_cd_' . $id;
+		if ( false !== get_transient( $cooldown_key ) ) {
+			return $this->error( 'rate_limit_exceeded', __( 'A reminder for this invoice was sent recently. Please wait a few minutes.', 'codeclove-school-management' ), 429 );
+		}
 
 		$sent = $this->service->send_fee_reminder( $id );
 		if ( ! $sent ) {
 			return $this->error( 'send_failed', __( 'Failed to send invoice reminder. Please verify the invoice exists and a valid guardian email is set.', 'codeclove-school-management' ), 400 );
 		}
+
+		set_transient( $cooldown_key, 1, 5 * MINUTE_IN_SECONDS );
 
 		AuditLogger::log(
 			'finance.invoice.reminder_sent',
@@ -339,6 +351,11 @@ final class NotificationsController extends BaseController {
 	 * Creates an announcement.
 	 */
 	public function create_announcement( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$user_id = (int) get_current_user_id();
+		if ( ! $this->check_rate_limit( 'announcement_create_u' . $user_id, 20, 600 ) ) {
+			return $this->error( 'rate_limit_exceeded', __( 'Too many announcements created recently. Please wait a few minutes.', 'codeclove-school-management' ), 429 );
+		}
+
 		$params = $this->json_body( $request );
 		if ( is_wp_error( $params ) ) {
 			return $params;

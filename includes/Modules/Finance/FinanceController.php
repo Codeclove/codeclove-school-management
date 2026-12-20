@@ -188,6 +188,7 @@ final class FinanceController extends BaseController {
 			]
 		);
 
+
 		// CL1: explicit named action routes replace DELETE /invoices/{id}
 		register_rest_route(
 			$this->namespace,
@@ -284,6 +285,7 @@ final class FinanceController extends BaseController {
 				],
 			]
 		);
+
 
 		// CL1: explicit cancel route replaces DELETE /payments/{id}
 		register_rest_route(
@@ -524,6 +526,7 @@ final class FinanceController extends BaseController {
 		return $this->success( $invoice );
 	}
 
+
 	/**
 	 * Creates a new student invoice.
 	 */
@@ -650,6 +653,7 @@ final class FinanceController extends BaseController {
 
 		return $this->success( $payment );
 	}
+
 
 	/**
 	 * Records a manual payment transaction.

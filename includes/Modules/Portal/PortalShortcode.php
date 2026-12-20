@@ -155,6 +155,7 @@ final class PortalShortcode {
 				],
 			],
 		];
+		$config      = (array) apply_filters( 'codeclove_portal_config', $config );
 		$config_json = wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
 		// Dev server: if Vite dev server is running on localhost, load directly for live HMR.

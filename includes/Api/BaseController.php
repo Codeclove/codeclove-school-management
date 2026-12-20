@@ -86,6 +86,9 @@ abstract class BaseController extends WP_REST_Controller {
 	 * @return bool True if nonce is valid or not required; false if verification fails.
 	 */
 	protected function verify_nonce( ?WP_REST_Request $request = null ): bool {
+		if ( apply_filters( 'codeclove_is_mobile_jwt_request', false, $request ) ) {
+			return true;
+		}
 		// ponytail: bypass CLI contexts and requests where LOGGED_IN_COOKIE is absent.
 		$is_cli = defined( 'WP_CLI' ) && WP_CLI;
 		if ( $is_cli && defined( 'CODECLOVE_TEST_NONCE' ) ) {

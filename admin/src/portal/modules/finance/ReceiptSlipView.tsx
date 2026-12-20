@@ -17,6 +17,7 @@ import {
   Check,
   Copy,
   CreditCard,
+  Download,
   FileText,
   Hash,
   HelpCircle,
@@ -31,6 +32,7 @@ import { type SchoolSettings } from '@/components/ui/PrintLetterhead'
 import { formatCurrency, formatDate } from '../../lib/formatter'
 import { usePortal } from '../../lib/portal-context'
 import { usePortalLabels } from '../../lib/labels'
+import { portalApi } from '../../lib/api-client'
 import { Badge, Button, Card } from '@/components/ui'
 import { PrintPaymentReceipt, printElement } from '@/components/print'
 import { cn } from '@/lib/utils'
@@ -114,6 +116,7 @@ export const ReceiptSlipView: React.FC<ReceiptSlipViewProps> = ({
   const [copied, setCopied] = useState(false)
 
   const currency = currencyProp || localization?.currency || 'USD'
+  const isPro = typeof window === 'undefined' || window.CodeClovePortalConfig?.isPro !== false
   const targetInvoice = parentInvoice || payment.invoice
   const receiptNum = payment.payment_number || `PAY-${payment.id ?? 'REC'}`
   const paidDate = payment.paid_on
@@ -241,6 +244,24 @@ export const ReceiptSlipView: React.FC<ReceiptSlipViewProps> = ({
           )}
 
           {/* 1-Click Print Receipt */}
+          {isPro && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                void portalApi.download(
+                  `payments/${payment.id}/pdf`,
+                  `${receiptNum || `receipt-${payment.id}`}.pdf`,
+                  { download: 1, student_id: currentStudent?.id }
+                )
+              }}
+              className="h-8 px-3 text-xs font-semibold gap-1.5 shadow-xs"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{__( 'Download PDF', 'codeclove-school-management' )}</span>
+            </Button>
+          )}
+
           <Button
             variant="default"
             size="sm"

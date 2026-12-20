@@ -150,5 +150,28 @@ export const api = {
   list<T = unknown>(path: string): Promise<ApiPaginatedResponse<T>> {
     return request<ApiPaginatedResponse<T>>(path)
   },
+
+  /** Fetches a binary file (such as an on-the-fly PDF) and triggers browser download. */
+  async download(path: string, filename: string): Promise<void> {
+    const url = `${getBaseUrl().replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+    const response = await fetch(url, {
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': getNonce(),
+      },
+    })
+    if (!response.ok) {
+      throw new ApiError('download_failed', `Request failed with status ${response.status}`, response.status)
+    }
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = filename
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(objectUrl)
+  },
 }
 

@@ -333,6 +333,14 @@ export interface PortalExamsData {
   published_exams: PortalPublishedExam[]
   admit_cards?: PortalAdmitCardItem[]
 }
+export interface PortalMobileAppConfig {
+  enabled: boolean
+  siteUrl: string
+  pairingPayload: string
+  androidUrl?: string
+  iosUrl?: string
+}
+
 export interface CodeClovePortalConfig {
   restUrl: string
   nonce: string
@@ -349,6 +357,7 @@ export interface CodeClovePortalConfig {
   logoutUrl?: string
   siteName?: string
   logoUrl?: string
+  mobileApp?: PortalMobileAppConfig
   settings?: PortalSettings
 }
 

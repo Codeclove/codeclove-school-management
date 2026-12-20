@@ -38,6 +38,7 @@ import {
   Sparkles,
   GitMerge,
   RefreshCw,
+  QrCode,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, Card, PageHeader, Spinner, Modal, ModalFooter, Skeleton } from '@/components/ui'
@@ -89,6 +90,7 @@ const TABS: TabDefinition[] = [
   { id: 'sms_notifications',    label: __( 'SMS Alerts', 'codeclove-school-management' ),        icon: Smartphone,    pro: true },
   { id: 'whatsapp_notifications', label: __( 'WhatsApp Alerts', 'codeclove-school-management' ), icon: MessageCircle, pro: true },
   { id: 'in_app_notifications', label: __( 'In-App Alerts', 'codeclove-school-management' ),     icon: Bell,          pro: true },
+  { id: 'mobile_app',           label: __( 'Mobile App', 'codeclove-school-management' ),        icon: QrCode,        pro: true },
   { id: 'shortcodes',           label: __( 'Pages & Shortcodes', 'codeclove-school-management' ), icon: CodeIcon      },
   { id: 'system',               label: __( 'System', 'codeclove-school-management' ),            icon: Server        },
   { id: 'activity_log',         label: __( 'Activity Log', 'codeclove-school-management' ),      icon: History,    pro: true },
@@ -412,6 +414,7 @@ export default function SettingsPage() {
           !activeTabIsProLocked &&
           activeTab !== 'activity_log' &&
           activeTab !== 'shortcodes' &&
+          activeTab !== 'mobile_app' &&
           !isDirty &&
           saveStatus === 'idle' ? (
             <Button
