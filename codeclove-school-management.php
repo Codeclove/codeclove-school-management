@@ -1,6 +1,7 @@
 <?php
 /**
  * Plugin Name:       School Management System & ERP – CodeClove
+ * Plugin URI:        https://codeclove.com/plugins/codeclove-school-management/
  * Description:       Modern, country-aware school management system for WordPress. Manage student admissions, classes, staff, and daily attendance.
  * Version:           1.1.8
  * Requires at least: 6.5
