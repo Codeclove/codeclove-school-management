@@ -361,6 +361,13 @@ final class SettingsRepository {
 		$defaults['payment_gateways'] = apply_filters( 'codeclove_payment_gateway_settings_defaults', $defaults['payment_gateways'] );
 		$defaults['finance']          = apply_filters( 'codeclove_finance_settings_defaults', $defaults['finance'] );
 
+		$page_keys = (array) apply_filters( 'codeclove_shortcode_page_keys', array_keys( $defaults['pages'] ) );
+		foreach ( $page_keys as $page_key ) {
+			if ( is_string( $page_key ) && '' !== $page_key && ! array_key_exists( $page_key, $defaults['pages'] ) ) {
+				$defaults['pages'][ $page_key ] = 0;
+			}
+		}
+
 		return $defaults;
 	}
 

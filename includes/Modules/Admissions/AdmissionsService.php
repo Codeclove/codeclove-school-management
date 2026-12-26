@@ -303,7 +303,7 @@ final class AdmissionsService {
 		$dob_clean = sanitize_text_field( $dob );
 
 		if ( empty( $ref_clean ) || empty( $dob_clean ) ) {
-			return new WP_Error( 'codeclove_validation_failed', __( 'Both reference number and date of birth are required.', 'codeclove-school-management' ), 400 );
+			return new WP_Error( 'codeclove_validation_failed', __( 'Both reference number and date of birth are required.', 'codeclove-school-management' ), [ 'status' => 400 ] );
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Public lookup of application with academic unit.
@@ -322,7 +322,7 @@ final class AdmissionsService {
 		);
 
 		if ( ! is_array( $row ) ) {
-			return new WP_Error( 'codeclove_not_found', __( 'No matching application found with those credentials.', 'codeclove-school-management' ), 404 );
+			return new WP_Error( 'codeclove_not_found', __( 'No matching application found with those credentials.', 'codeclove-school-management' ), [ 'status' => 404 ] );
 		}
 
 		$all_events = $this->db_get_status_events( (int) $row['id'] );
