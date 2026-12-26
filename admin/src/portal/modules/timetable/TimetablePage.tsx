@@ -10,8 +10,8 @@ import { Calendar, Clock, Coffee, DoorClosed, User } from 'lucide-react'
 import { usePortal } from '../../lib/portal-context'
 import { usePortalLabels } from '../../lib/labels'
 import { useTimetable } from '../../api/portal'
-import { formatTime } from '../../lib/formatter'
-import { formatRoomName, getBreakBetweenSlots, getSlotStatus } from '../../lib/schedule'
+import { formatDate, formatTime } from '../../lib/formatter'
+import { formatRoomName, getBreakBetweenSlots, getSlotStatus, parseTimeToMinutes } from '../../lib/schedule'
 import type { TimetableSlot } from '../../types'
 import {
   Badge,
@@ -83,14 +83,48 @@ export const TimetablePage: React.FC = () => {
   }, [timetableData?.days, selectedDay])
 
   const isSelectedDayToday = selectedDay === todayDayOfWeek
+  const selectedDate = currentSlots[0]?.date
   const resolvedSlots = useMemo(() => {
+    const now = new Date()
+    const currentMin = now.getHours() * 60 + now.getMinutes()
+    let shownNextCountdown = false
+
+    const formatCountdown = (mins: number): string => {
+      if (mins < 60) return sprintf( __( '%dm', 'codeclove-school-management' ), mins )
+      const hrs = Math.floor( mins / 60 )
+      const rem = mins % 60
+      return rem > 0
+        ? sprintf( __( '%1$dh %2$dm', 'codeclove-school-management' ), hrs, rem )
+        : sprintf( __( '%dh', 'codeclove-school-management' ), hrs )
+    }
+
     return currentSlots.map((slot, idx) => {
-      const slotStatus = isSelectedDayToday ? getSlotStatus(slot.start_time, slot.end_time) : null
+      const slotStatus = isSelectedDayToday ? getSlotStatus(slot.start_time, slot.end_time, now) : null
+      const activeNow = !slot.is_cancelled && slotStatus === 'current'
+      const isPast = slotStatus === 'past'
+      const startMin = parseTimeToMinutes(slot.start_time)
+      const endMin = parseTimeToMinutes(slot.end_time)
+
+      let timeHint: string | null = null
+      if (activeNow && endMin !== null) {
+        const remaining = endMin - currentMin
+        if (remaining > 0) {
+          timeHint = sprintf( __( '%s left', 'codeclove-school-management' ), formatCountdown(remaining) )
+        }
+      } else if (isSelectedDayToday && !slot.is_cancelled && slotStatus === 'upcoming' && !shownNextCountdown && startMin !== null) {
+        const until = startMin - currentMin
+        if (until > 0) {
+          shownNextCountdown = true
+          timeHint = sprintf( __( 'Starts in %s', 'codeclove-school-management' ), formatCountdown(until) )
+        }
+      }
+
       const nextSlot = currentSlots[idx + 1]
       return {
         slot,
-        activeNow: slotStatus === 'current',
-        isPast: slotStatus === 'past',
+        activeNow,
+        isPast,
+        timeHint,
         teacher: slot.teacher_name || slot.staff_name,
         roomClean: formatRoomName(slot.room),
         gap: nextSlot ? getBreakBetweenSlots(slot.end_time, nextSlot.start_time) : null,
@@ -175,14 +209,19 @@ export const TimetablePage: React.FC = () => {
       ) : (
         <Card className="rounded-xl">
           <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-brand" />
+            <div className="flex items-center gap-2 flex-wrap">
+              <Calendar className="w-4 h-4 text-brand shrink-0" />
               <h3 className="text-sm font-bold text-text">
                 {sprintf(
                   __( '%s Schedule', 'codeclove-school-management' ),
                   daysList.find((d) => d.id === selectedDay)?.label ?? ''
                 )}
               </h3>
+              {selectedDate && (
+                <span className="text-xs font-medium text-text-muted">
+                  · {formatDate(selectedDate)}
+                </span>
+              )}
             </div>
             {selectedDay === todayDayOfWeek && (
               <Badge variant="current" size="sm">
@@ -203,7 +242,7 @@ export const TimetablePage: React.FC = () => {
               <>
                 {/* Mobile / Small Screen Card View (No horizontal scrolling on phones) */}
             <div className="md:hidden divide-y divide-border">
-              {resolvedSlots.map(({ slot, activeNow, isPast, teacher, roomClean, gap }, idx) => {
+              {resolvedSlots.map(({ slot, activeNow, isPast, timeHint, teacher, roomClean, gap }, idx) => {
                 return (
                   <React.Fragment key={`mobile-${slot.period_name}-${idx}`}>
                     <div
@@ -211,7 +250,7 @@ export const TimetablePage: React.FC = () => {
                         activeNow
                           ? 'bg-brand-dim/35 border-l-4 border-l-brand'
                           : isPast
-                          ? 'opacity-65 bg-bg-surface'
+                          ? 'bg-bg-surface/40'
                           : 'bg-bg-surface'
                       }`}
                     >
@@ -220,22 +259,60 @@ export const TimetablePage: React.FC = () => {
                           {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
                         </span>
                         {activeNow ? (
-                          <Badge variant="active" size="sm" className="gap-1 animate-pulse">
-                            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                            {__( 'Live Now', 'codeclove-school-management' )}
-                          </Badge>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="active" size="sm" className="gap-1 animate-pulse">
+                              <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                              {__( 'Live Now', 'codeclove-school-management' )}
+                            </Badge>
+                            {timeHint && (
+                              <span className="text-3xs font-medium text-text-muted tabular-nums">
+                                {timeHint}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-3xs font-semibold uppercase text-text-subtle">
                             {slot.period_name}
                           </span>
                         )}
                       </div>
-                      <h4 className="text-sm font-bold text-text">{slot.subject_name}</h4>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className={`text-sm font-bold ${
+                          slot.is_cancelled
+                            ? 'line-through text-text-muted'
+                            : isPast
+                            ? 'text-text-muted'
+                            : 'text-text'
+                        }`}>
+                          {slot.subject_name}
+                        </h4>
+                        {slot.is_cancelled ? (
+                          <Badge variant="danger" size="sm">
+                            {__( 'Free Period', 'codeclove-school-management' )}
+                          </Badge>
+                        ) : slot.is_substitute ? (
+                          <Badge variant="warning" size="sm">
+                            {__( 'Substitute', 'codeclove-school-management' )}
+                          </Badge>
+                        ) : null}
+                      </div>
                       <div className="flex items-center gap-3 mt-1.5 text-xs text-text-muted flex-wrap">
-                        {teacher && (
+                        {slot.is_cancelled ? (
+                          slot.original_teacher_name && (
+                            <span className="inline-flex items-center gap-1 line-through text-text-subtle">
+                              <User className="w-3.5 h-3.5 shrink-0" />
+                              <span>{slot.original_teacher_name}</span>
+                            </span>
+                          )
+                        ) : teacher ? (
                           <span className="inline-flex items-center gap-1">
                             <User className="w-3.5 h-3.5 text-text-subtle shrink-0" />
                             <span>{teacher}</span>
+                          </span>
+                        ) : null}
+                        {slot.is_substitute && !slot.is_cancelled && slot.original_teacher_name && (
+                          <span className="text-3xs text-text-subtle">
+                            {sprintf( __( 'Replacing %s', 'codeclove-school-management' ), slot.original_teacher_name )}
                           </span>
                         )}
                         {roomClean && (
@@ -245,6 +322,11 @@ export const TimetablePage: React.FC = () => {
                           </span>
                         )}
                       </div>
+                      {slot.substitute_reason && (
+                        <p className="mt-1 text-3xs text-text-subtle italic">
+                          {slot.substitute_reason}
+                        </p>
+                      )}
                     </div>
                     {gap && (
                       <div className="flex items-center justify-between px-4 py-2 bg-bg-base/60 text-text-muted text-xs border-y border-dashed border-border">
@@ -279,40 +361,73 @@ export const TimetablePage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {resolvedSlots.map(({ slot, activeNow, isPast, teacher, roomClean, gap }, idx) => {
+                    {resolvedSlots.map(({ slot, activeNow, isPast, timeHint, teacher, roomClean, gap }, idx) => {
                       return (
                         <React.Fragment key={`${slot.period_name}-${idx}`}>
                           <tr
                             className={`transition-colors ${
                               activeNow
-                                ? 'bg-brand-dim/40 font-medium'
+                                ? 'bg-brand-dim/35 font-medium'
                                 : isPast
-                                ? 'opacity-70 hover:bg-hover-bg'
+                                ? 'bg-bg-surface/40 hover:bg-hover-bg'
                                 : 'hover:bg-hover-bg'
                             }`}
                           >
-                            <td className="py-3.5 px-4 font-bold text-text-subtle">
+                            <td className={`py-3.5 px-4 align-middle font-bold text-text-subtle ${activeNow ? 'border-l-4 border-l-brand' : ''}`}>
                               {slot.period_name}
                             </td>
-                            <td className="py-3.5 px-4 font-semibold text-text-muted tabular-nums whitespace-nowrap">
+                            <td className="py-3.5 px-4 align-middle font-semibold text-text-muted tabular-nums whitespace-nowrap">
                               {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
                             </td>
-                            <td className="py-3.5 px-4">
-                              <span className="font-bold text-sm text-text">
-                                {slot.subject_name}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 text-text">
-                              {teacher ? (
-                                <span className="inline-flex items-center gap-1.5 font-medium">
-                                  <User className="w-3.5 h-3.5 text-text-subtle shrink-0" />
-                                  <span>{teacher}</span>
+                            <td className="py-3.5 px-4 align-middle">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`font-bold text-sm ${
+                                  slot.is_cancelled
+                                    ? 'line-through text-text-muted'
+                                    : isPast
+                                    ? 'text-text-muted'
+                                    : 'text-text'
+                                }`}>
+                                  {slot.subject_name}
                                 </span>
+                                {slot.is_cancelled ? (
+                                  <Badge variant="danger" size="sm">
+                                    {__( 'Free Period', 'codeclove-school-management' )}
+                                  </Badge>
+                                ) : slot.is_substitute ? (
+                                  <Badge variant="warning" size="sm">
+                                    {__( 'Substitute', 'codeclove-school-management' )}
+                                  </Badge>
+                                ) : null}
+                              </div>
+                              {slot.substitute_reason && (
+                                <p className="mt-0.5 text-3xs text-text-subtle italic">
+                                  {slot.substitute_reason}
+                                </p>
+                              )}
+                            </td>
+                            <td className={`py-3.5 px-4 align-middle ${isPast ? 'text-text-muted' : 'text-text'}`}>
+                              {slot.is_cancelled ? (
+                                <span className="text-text-subtle italic">
+                                  {__( 'Cancelled', 'codeclove-school-management' )}
+                                </span>
+                              ) : teacher ? (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center gap-1.5 font-medium">
+                                    <User className="w-3.5 h-3.5 text-text-subtle shrink-0" />
+                                    <span>{teacher}</span>
+                                  </span>
+                                  {slot.is_substitute && slot.original_teacher_name && (
+                                    <div className="text-3xs text-text-subtle">
+                                      {sprintf( __( 'Replacing %s', 'codeclove-school-management' ), slot.original_teacher_name )}
+                                    </div>
+                                  )}
+                                </div>
                               ) : (
                                 <span className="text-text-subtle">—</span>
                               )}
                             </td>
-                            <td className="py-3.5 px-4 text-text-muted">
+                            <td className="py-3.5 px-4 align-middle text-text-muted">
                               {roomClean ? (
                                 <span className="inline-flex items-center gap-1.5">
                                   <DoorClosed className="w-3.5 h-3.5 text-text-subtle shrink-0" />
@@ -322,36 +437,51 @@ export const TimetablePage: React.FC = () => {
                                 <span className="text-text-subtle">—</span>
                               )}
                             </td>
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                              {activeNow ? (
-                                <Badge variant="active" size="sm" className="gap-1 animate-pulse">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                                  {__( 'Live Now', 'codeclove-school-management' )}
+                            <td className="py-3.5 px-4 align-middle text-right whitespace-nowrap">
+                              {slot.is_cancelled ? (
+                                <Badge variant="danger" size="sm">
+                                  {__( 'Cancelled', 'codeclove-school-management' )}
                                 </Badge>
+                              ) : activeNow ? (
+                                <div className="inline-flex flex-col items-end gap-0.5">
+                                  <Badge variant="active" size="sm" className="gap-1 animate-pulse">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                                    {__( 'Live Now', 'codeclove-school-management' )}
+                                  </Badge>
+                                  {timeHint && (
+                                    <span className="text-3xs font-medium text-text-muted tabular-nums">
+                                      {timeHint}
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
-                                <Badge variant="default" size="sm" className={isPast ? 'text-text-subtle' : undefined}>
-                                  {isPast ? __( 'Completed', 'codeclove-school-management' ) : isSelectedDayToday ? __( 'Upcoming', 'codeclove-school-management' ) : __( 'Scheduled', 'codeclove-school-management' )}
-                                </Badge>
+                                <div className="inline-flex flex-col items-end gap-0.5">
+                                  <Badge variant="default" size="sm" className={isPast ? 'text-text-muted' : undefined}>
+                                    {isPast ? __( 'Completed', 'codeclove-school-management' ) : isSelectedDayToday ? __( 'Upcoming', 'codeclove-school-management' ) : __( 'Scheduled', 'codeclove-school-management' )}
+                                  </Badge>
+                                  {timeHint && (
+                                    <span className="text-3xs font-medium text-text-subtle tabular-nums">
+                                      {timeHint}
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </td>
                           </tr>
 
                           {gap && (
                             <tr key={`break-${idx}`} className="bg-bg-surface border-y border-dashed border-border text-text-muted">
-                              <td className="py-2.5 px-4 text-center">
+                              <td className="py-2.5 px-4 align-middle text-center">
                                 <Coffee className="w-3.5 h-3.5 text-brand inline" />
                               </td>
-                              <td className="py-2.5 px-4 font-semibold tabular-nums text-text-muted whitespace-nowrap">
+                              <td className="py-2.5 px-4 align-middle font-semibold tabular-nums text-text-muted whitespace-nowrap">
                                 {formatTime(gap.startTime)} – {formatTime(gap.endTime)}
                               </td>
-                              <td colSpan={3} className="py-2.5 px-4 font-bold text-xs text-text">
-                                <span>{gap.label}</span>
-                                <span className="text-text-subtle font-normal ml-2">
-                                  {sprintf( __( '(%d minutes)', 'codeclove-school-management' ), gap.durationMinutes )}
-                                </span>
+                              <td colSpan={3} className="py-2.5 px-4 align-middle font-bold text-xs text-text">
+                                {gap.label}
                               </td>
-                              <td className="py-2.5 px-4 text-right">
-                                <Badge variant="default" size="sm" className="text-3xs font-semibold">
+                              <td className="py-2.5 px-4 align-middle text-right">
+                                <Badge variant="default" size="sm" className="text-3xs font-semibold normal-case">
                                   {gap.durationMinutes}m
                                 </Badge>
                               </td>

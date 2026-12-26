@@ -192,6 +192,7 @@ export interface FinanceData {
 }
 
 export interface TimetableSlot {
+  id?: number
   period_name: string
   start_time: string
   end_time: string
@@ -199,6 +200,12 @@ export interface TimetableSlot {
   teacher_name?: string
   staff_name?: string
   room?: string
+  date?: string
+  is_substitute?: boolean
+  is_cancelled?: boolean
+  original_teacher_name?: string
+  substitute_teacher_name?: string
+  substitute_reason?: string
 }
 
 export interface TimetableData {

@@ -1315,6 +1315,13 @@ final class StaffService {
 			'remarks'       => sanitize_textarea_field( $payload['remarks'] ?? '' ),
 		];
 
+		// Clamp staff default intake status so misconfigured options can never auto-accept/hire public applicants.
+		$raw_default    = get_option( 'codeclove_settings', [] )['staff_onboarding']['default_status'] ?? 'submitted';
+		$default_status = is_string( $raw_default ) ? sanitize_key( $raw_default ) : 'submitted';
+		if ( ! in_array( $default_status, [ 'submitted', 'under_review' ], true ) ) {
+			$default_status = 'submitted';
+		}
+
 		$insert_data = [
 			'reference_number'   => $ref_number,
 			'source'             => 'public_form',
@@ -1330,7 +1337,7 @@ final class StaffService {
 			'address_json'       => wp_json_encode( $address_data ),
 			'experience_json'    => wp_json_encode( $experience_data ),
 			'custom_fields_json' => wp_json_encode( $custom_data ),
-			'status'             => (string) ( get_option( 'codeclove_settings', [] )['staff_onboarding']['default_status'] ?? 'submitted' ),
+			'status'             => $default_status,
 			'submitted_at'       => $now,
 			'created_at'         => $now,
 			'updated_at'         => $now,

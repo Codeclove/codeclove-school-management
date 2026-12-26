@@ -7,7 +7,6 @@ import { queryKeys } from '../api/query-keys'
  */
 
 // ─── Route IDs ────────────────────────────────────────────────────────────────
-// Match the internal route IDs defined in docs/NAVIGATION.md
 
 export const ROUTES = {
   DASHBOARD:          '/dashboard',
@@ -68,7 +67,7 @@ export const ROUTES = {
 } as const
 
 // ─── Permission Keys ──────────────────────────────────────────────────────────
-// Match docs/PERMISSIONS.md dot-notation format
+// Dot-notation keys matching RolesSeeder.php (and pro/bootstrap.php)
 
 export const PERMISSIONS = {
   // Dashboard

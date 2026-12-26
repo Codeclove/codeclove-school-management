@@ -181,25 +181,56 @@ final class AdmissionsService {
 			'remarks'                  => ! empty( $payload['remarks'] ) ? sanitize_textarea_field( $payload['remarks'] ) : '',
 		];
 
-		$is_inquiry  = ( $payload['status'] ?? '' ) === 'inquiry';
-		$status      = ! empty( $payload['status'] )
-			? sanitize_key( (string) $payload['status'] )
-			: (string) ( ( new \CodeClove\Modules\Settings\SettingsRepository() )->get_settings()['admissions']['default_status'] ?? 'submitted' );
-		$source      = ! empty( $payload['source'] ) ? sanitize_text_field( $payload['source'] ) : ( $is_inquiry ? 'inquiry_form' : 'public_form' );
+		$requested_status = is_string( $payload['status'] ?? null ) ? sanitize_key( $payload['status'] ) : '';
+		$is_inquiry       = ( 'inquiry' === $requested_status );
+		$raw_default      = ( new \CodeClove\Modules\Settings\SettingsRepository() )->get_settings()['admissions']['default_status'] ?? 'submitted';
+		$default_status   = is_string( $raw_default ) ? sanitize_key( $raw_default ) : 'submitted';
+		if ( ! in_array( $default_status, [ 'inquiry', 'submitted', 'under_review' ], true ) ) {
+			$default_status = 'submitted';
+		}
+		// Never trust decision statuses (e.g., accepted/admitted) or source strings from unauthenticated submissions.
+		$status = $is_inquiry ? 'inquiry' : $default_status;
+		$source = $is_inquiry ? 'inquiry_form' : 'public_form';
 
-		// Resolve session: check payload, infer from academic unit, or fall back to active session.
-		$session_id = ! empty( $payload['academic_session_id'] ) ? (int) $payload['academic_session_id'] : 0;
-		if ( ! $session_id && ! empty( $payload['academic_unit_id'] ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$unit_session = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					'SELECT academic_session_id FROM %i WHERE id = %d',
-					Schema::units(),
-					(int) $payload['academic_unit_id']
-				)
-			);
-			if ( $unit_session > 0 ) {
-				$session_id = $unit_session;
+		// Resolve session & unit: validate caller-supplied IDs exist and stay consistent.
+		$session_id = 0;
+		if ( isset( $payload['academic_session_id'] ) && is_numeric( $payload['academic_session_id'] ) ) {
+			$candidate_session_id = (int) $payload['academic_session_id'];
+			if ( $candidate_session_id > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$session_id = (int) $wpdb->get_var(
+					$wpdb->prepare(
+						'SELECT id FROM %i WHERE id = %d LIMIT 1',
+						Schema::sessions(),
+						$candidate_session_id
+					)
+				);
+			}
+		}
+		$unit_id = 0;
+		if ( isset( $payload['academic_unit_id'] ) && is_numeric( $payload['academic_unit_id'] ) ) {
+			$candidate_unit_id = (int) $payload['academic_unit_id'];
+			if ( $candidate_unit_id > 0 ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$unit_row = $wpdb->get_row(
+					$wpdb->prepare(
+						'SELECT id, academic_session_id FROM %i WHERE id = %d LIMIT 1',
+						Schema::units(),
+						$candidate_unit_id
+					),
+					ARRAY_A
+				);
+				if ( is_array( $unit_row ) ) {
+					$unit_session = (int) ( $unit_row['academic_session_id'] ?? 0 );
+					if ( ! $session_id ) {
+						$unit_id = (int) $unit_row['id'];
+						if ( $unit_session > 0 ) {
+							$session_id = $unit_session;
+						}
+					} elseif ( $unit_session === $session_id ) {
+						$unit_id = (int) $unit_row['id'];
+					}
+				}
 			}
 		}
 		if ( ! $session_id && $active_session_id > 0 ) {
@@ -209,7 +240,7 @@ final class AdmissionsService {
 		$insert_data = [
 			'reference_number'      => $ref_number,
 			'academic_session_id'   => $session_id > 0 ? $session_id : null,
-			'academic_unit_id'      => ! empty( $payload['academic_unit_id'] ) ? (int) $payload['academic_unit_id'] : null,
+			'academic_unit_id'      => $unit_id > 0 ? $unit_id : null,
 			'student_first_name'    => sanitize_text_field( $payload['student_first_name'] ),
 			'student_middle_name'   => ! empty( $payload['student_middle_name'] ) ? sanitize_text_field( $payload['student_middle_name'] ) : '',
 			'student_last_name'     => sanitize_text_field( $payload['student_last_name'] ),

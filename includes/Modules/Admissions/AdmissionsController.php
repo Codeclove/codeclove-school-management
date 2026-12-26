@@ -332,7 +332,17 @@ final class AdmissionsController extends BaseController {
 			return $result;
 		}
 
-		return $this->success( $result, 201 );
+		// Return a minimal public-safe receipt instead of the full mapped record.
+		return $this->success(
+			[
+				'reference_number'   => $result['reference_number'] ?? '',
+				'status'             => $result['status'] ?? 'submitted',
+				'student_first_name' => $result['student_first_name'] ?? '',
+				'student_last_name'  => $result['student_last_name'] ?? '',
+				'submitted_at'       => $result['submitted_at'] ?? '',
+			],
+			201
+		);
 	}
 
 	/**

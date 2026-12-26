@@ -183,13 +183,18 @@ final class PortalShortcode {
 
 		$build_dir = ( defined( 'CODECLOVE_DIR' ) ? CODECLOVE_DIR : '' ) . 'assets/build/portal/';
 		$build_url = ( defined( 'CODECLOVE_URL' ) ? CODECLOVE_URL : '' ) . 'assets/build/portal/';
-		$version   = defined( 'CODECLOVE_VERSION' ) ? CODECLOVE_VERSION : '1.0.0';
+		$base_ver  = defined( 'CODECLOVE_VERSION' ) ? CODECLOVE_VERSION : '1.0.0';
+		$is_debug  = defined( 'WP_DEBUG' ) && WP_DEBUG;
+		$css_path  = $build_dir . 'index.css';
+		$js_path   = $build_dir . 'index.js';
+		$css_ver   = ( $is_debug && file_exists( $css_path ) ) ? (string) filemtime( $css_path ) : $base_ver;
+		$js_ver    = ( $is_debug && file_exists( $js_path ) ) ? (string) filemtime( $js_path ) : $base_ver;
 
-		if ( file_exists( $build_dir . 'index.css' ) ) {
-			wp_enqueue_style( 'codeclove-portal-css', $build_url . 'index.css', [], $version );
+		if ( file_exists( $css_path ) ) {
+			wp_enqueue_style( 'codeclove-portal-css', $build_url . 'index.css', [], $css_ver );
 		}
-		if ( file_exists( $build_dir . 'index.js' ) ) {
-			wp_enqueue_script( 'codeclove-portal-js', $build_url . 'index.js', [], $version, true );
+		if ( file_exists( $js_path ) ) {
+			wp_enqueue_script( 'codeclove-portal-js', $build_url . 'index.js', [], $js_ver, true );
 			$guard_snippet = "(function(){if(typeof document==='undefined'||!document.querySelector)return;var o=document.querySelector.bind(document);document.querySelector=function(s){try{return o(s);}catch(e){if(typeof s==='string'&&s.indexOf('#/')===0)return null;throw e;}};if(document.querySelectorAll){var a=document.querySelectorAll.bind(document);document.querySelectorAll=function(s){try{return a(s);}catch(e){if(typeof s==='string'&&s.indexOf('#/')===0)return document.createDocumentFragment().childNodes;throw e;}};}})();\n";
 			wp_add_inline_script(
 				'codeclove-portal-js',

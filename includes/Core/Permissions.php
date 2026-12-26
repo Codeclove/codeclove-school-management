@@ -6,7 +6,7 @@
  * a WordPress user has a given CodeClove permission key.
  *
  * Permission keys follow the {area}.{action} dot-notation convention
- * defined in docs/PERMISSIONS.md, e.g.:
+ * seeded in includes/Database/Seeders/RolesSeeder.php (and pro/bootstrap.php), e.g.:
  *   - students.view
  *   - admissions.convert
  *   - roles_permissions.manage

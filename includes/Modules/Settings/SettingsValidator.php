@@ -48,6 +48,12 @@ final class SettingsValidator {
 		'withdrawn',
 	];
 
+	private const ADMISSION_DEFAULT_STATUSES = [
+		'inquiry',
+		'submitted',
+		'under_review',
+	];
+
 	private const STAFF_STATUSES = [
 		'submitted',
 		'under_review',
@@ -58,6 +64,11 @@ final class SettingsValidator {
 		'rejected',
 		'hired',
 		'withdrawn',
+	];
+
+	private const STAFF_DEFAULT_STATUSES = [
+		'submitted',
+		'under_review',
 	];
 
 	/**
@@ -330,9 +341,12 @@ final class SettingsValidator {
 			} elseif ( 'require_approval' === $key ) {
 				$result[ $key ] = true;
 			} elseif ( 'default_status' === $key ) {
-				$status = sanitize_key( (string) $value );
-				if ( ! in_array( $status, self::ADMISSION_STATUSES, true ) ) {
-					return $this->invalid( "admissions.{$key}", 'contains an unsupported status.' );
+				if ( ! is_string( $value ) ) {
+					return $this->invalid( "admissions.{$key}", 'must be a string.' );
+				}
+				$status = sanitize_key( $value );
+				if ( ! in_array( $status, self::ADMISSION_DEFAULT_STATUSES, true ) ) {
+					return $this->invalid( "admissions.{$key}", 'must be an initial intake status (inquiry, submitted, or under_review).' );
 				}
 				$result[ $key ] = $status;
 			} elseif ( 'allowed_statuses' === $key ) {
@@ -397,9 +411,12 @@ final class SettingsValidator {
 			} elseif ( 'require_approval' === $key ) {
 				$result[ $key ] = true;
 			} elseif ( 'default_status' === $key ) {
-				$status = sanitize_key( (string) $value );
-				if ( ! in_array( $status, self::STAFF_STATUSES, true ) ) {
-					return $this->invalid( 'staff_onboarding.default_status', 'contains an unsupported status.' );
+				if ( ! is_string( $value ) ) {
+					return $this->invalid( 'staff_onboarding.default_status', 'must be a string.' );
+				}
+				$status = sanitize_key( $value );
+				if ( ! in_array( $status, self::STAFF_DEFAULT_STATUSES, true ) ) {
+					return $this->invalid( 'staff_onboarding.default_status', 'must be an initial intake status (submitted or under_review).' );
 				}
 				$result[ $key ] = $status;
 			} elseif ( 'allowed_statuses' === $key ) {

@@ -6,7 +6,7 @@
  *
  * Changes from Phase 1:
  *   - Added missing nav items: Timetable, Student Import, Staff Import, Leave Requests
- *   - Groups match NAVIGATION.md exactly
+ *   - Groups are filtered dynamically by user permissions and edition
  *   - Active-group indicator is visually consistent
  *   - Sidebar collapse/expand toggle anchored professionally in footer with compact split row
  */
@@ -132,7 +132,7 @@ export default function Sidebar({ isMobileOpen = false, onCloseMobile }: Sidebar
   const isDemo = window.CodeCloveConfig?.isDemo ?? false
   const helpLabel = isPaid ? __( 'Help & Feedback', 'codeclove-school-management' ) : __( 'Help & Support', 'codeclove-school-management' )
 
-  // Navigation groups and items matching docs/NAVIGATION.md
+  // Navigation groups and items
   // Calm UI iconography: distinct metaphors, zero collisions, non-alarmist indicators
   const rawNavGroups: NavGroup[] = [
     {

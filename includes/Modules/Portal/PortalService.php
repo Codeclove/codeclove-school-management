@@ -458,16 +458,23 @@ final class PortalService {
  		// When today has no classes (e.g. weekend or break), look ahead to the next upcoming school day
  		$next_timetable = null;
  		if ( empty( $today_timetable ) ) {
+ 			$today_dt = new \DateTimeImmutable( 'today', wp_timezone() );
  			for ( $offset = 1; $offset <= 6; $offset++ ) {
  				$check_day = ( ( $day_of_week - 1 + $offset ) % 7 ) + 1; // 1 to 7
  				if ( ! empty( $full_timetable['days'][ $check_day ] ) ) {
- 					$next_ts = strtotime( "+{$offset} days", current_time( 'timestamp' ) );
+ 					$next_dt      = $today_dt->modify( "+{$offset} days" );
+ 					$next_date    = $next_dt->format( 'Y-m-d' );
+ 					$next_periods = $full_timetable['days'][ $check_day ];
+ 					if ( ( $next_periods[0]['date'] ?? '' ) !== $next_date ) {
+ 						$next_week_tt = $this->get_timetable( $student_id, $next_date );
+ 						$next_periods = $next_week_tt['days'][ $check_day ] ?? $next_periods;
+ 					}
  					$next_timetable = [
  						'day_of_week'    => $check_day,
- 						'day_name'       => wp_date( 'l', $next_ts ),
- 						'date'           => wp_date( 'Y-m-d', $next_ts ),
- 						'date_formatted' => wp_date( 'l, M j', $next_ts ),
- 						'periods'        => $full_timetable['days'][ $check_day ],
+ 						'day_name'       => $next_dt->format( 'l' ),
+ 						'date'           => $next_date,
+ 						'date_formatted' => $next_dt->format( 'l, M j' ),
+ 						'periods'        => $next_periods,
  					];
  					break;
  				}
@@ -840,10 +847,11 @@ final class PortalService {
 	/**
 	 * Gets weekly timetable for a student grouped by day of week (1 = Monday, 7 = Sunday).
 	 *
-	 * @param int $student_id Student ID.
+	 * @param int    $student_id     Student ID.
+	 * @param string $reference_date Optional Y-m-d date to resolve week-specific substitutes for.
 	 * @return array<string, mixed>
 	 */
-	public function get_timetable( int $student_id ): array {
+	public function get_timetable( int $student_id, string $reference_date = '' ): array {
 		return apply_filters(
 			'codeclove_portal_timetable',
 			[
@@ -858,7 +866,8 @@ final class PortalService {
 					7 => [],
 				],
 			],
-			$student_id
+			$student_id,
+			$reference_date
 		);
 	}
 

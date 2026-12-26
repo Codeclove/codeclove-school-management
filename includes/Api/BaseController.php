@@ -53,8 +53,8 @@ abstract class BaseController extends WP_REST_Controller {
 	/**
 	 * Checks whether the current user has a given CodeClove permission key.
 	 *
-	 * WordPress administrators bypass CodeClove RBAC and always have access.
-	 * This is the standard WP admin recovery mechanism documented in PERMISSIONS.md.
+	 * WordPress administrators bypass CodeClove RBAC and always have access
+	 * (standard WP admin recovery mechanism).
 	 *
 	 * @param string $permission Dot-notation key, e.g. 'students.view'.
 	 */

@@ -208,9 +208,15 @@ export const WeeklyScheduleMatrix: React.FC<WeeklyScheduleMatrixProps> = ({
                           )
                         }
 
-                        const activeNow = isSlotLive(day.id, slot)
+                        const activeNow = !slot.is_cancelled && isSlotLive(day.id, slot)
                         const teacher = slot.teacher_name || slot.staff_name
                         const roomClean = formatRoomName(slot.room)
+                        const teacherTooltip = [
+                          slot.is_substitute && slot.original_teacher_name
+                            ? `${teacher} (${sprintf( __( 'Replacing %s', 'codeclove-school-management' ), slot.original_teacher_name )})`
+                            : teacher,
+                          slot.substitute_reason,
+                        ].filter(Boolean).join(' — ')
 
                         return (
                           <td
@@ -221,18 +227,26 @@ export const WeeklyScheduleMatrix: React.FC<WeeklyScheduleMatrixProps> = ({
                               className={`group relative flex flex-col justify-between h-full min-h-[96px] rounded-xl p-3 border transition-all duration-150 ${
                                 activeNow
                                   ? 'bg-brand-dim/30 border-brand shadow-xs ring-1 ring-brand/40'
+                                  : slot.is_cancelled
+                                  ? 'bg-danger-dim/20 border-danger-border'
+                                  : slot.is_substitute
+                                  ? 'bg-warning-dim/20 border-warning-border'
                                   : 'bg-bg-surface border border-border hover:border-border-strong hover:shadow-2xs hover:bg-hover-bg'
                               }`}
                             >
                               <div>
-                                {/* Period badge & Live status */}
+                                {/* Period badge & Live/Substitute status */}
                                 <div className="flex items-center justify-between gap-1 mb-1.5">
                                   <Badge
-                                    variant={activeNow ? 'brand' : 'default'}
+                                    variant={activeNow ? 'brand' : slot.is_cancelled ? 'danger' : slot.is_substitute ? 'warning' : 'default'}
                                     size="sm"
                                     className="text-3xs font-semibold px-1.5 py-0"
                                   >
-                                    {slot.period_name || row.name}
+                                    {slot.is_cancelled
+                                      ? __( 'Free', 'codeclove-school-management' )
+                                      : slot.is_substitute
+                                      ? __( 'Sub', 'codeclove-school-management' )
+                                      : slot.period_name || row.name}
                                   </Badge>
                                   {activeNow && (
                                     <span className="inline-flex items-center gap-1 text-3xs font-bold text-brand animate-pulse">
@@ -244,7 +258,9 @@ export const WeeklyScheduleMatrix: React.FC<WeeklyScheduleMatrixProps> = ({
 
                                 {/* Subject Name */}
                                 <h4
-                                  className="text-xs font-bold text-text break-words leading-snug tracking-tight"
+                                  className={`text-xs font-bold break-words leading-snug tracking-tight ${
+                                    slot.is_cancelled ? 'line-through text-text-muted' : 'text-text'
+                                  }`}
                                   title={slot.subject_name}
                                 >
                                   {slot.subject_name}
@@ -253,15 +269,22 @@ export const WeeklyScheduleMatrix: React.FC<WeeklyScheduleMatrixProps> = ({
 
                               {/* Meta: Teacher and Room */}
                               <div className="mt-2.5 pt-1.5 border-t border-border space-y-1 text-3xs text-text-muted">
-                                {teacher && (
+                                {slot.is_cancelled ? (
+                                  <div
+                                    className="text-danger font-medium italic"
+                                    title={slot.substitute_reason || undefined}
+                                  >
+                                    {__( 'Cancelled', 'codeclove-school-management' )}
+                                  </div>
+                                ) : teacher ? (
                                   <div
                                     className="flex items-start gap-1 font-medium text-text"
-                                    title={teacher}
+                                    title={teacherTooltip}
                                   >
                                     <User className="w-3 h-3 text-text-subtle shrink-0 mt-0.5" />
                                     <span className="break-words leading-tight">{teacher}</span>
                                   </div>
-                                )}
+                                ) : null}
                                 {roomClean && (
                                   <div
                                     className="flex items-start gap-1 text-text-muted"

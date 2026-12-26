@@ -394,7 +394,7 @@ export const DashboardPage: React.FC = () => {
                       <React.Fragment key={`${slot.period_name}-${index}`}>
                         <div
                           className={`flex items-center justify-between px-4 py-3 gap-3 transition-colors ${
-                            status === 'current'
+                            !slot.is_cancelled && status === 'current'
                               ? 'bg-brand-dim/35 font-medium border-l-4 border-l-brand'
                               : status === 'past'
                               ? 'opacity-65 hover:bg-hover-bg'
@@ -413,14 +413,40 @@ export const DashboardPage: React.FC = () => {
 
                           {/* Subject & Instructor/Room Meta */}
                           <div className="min-w-0 flex-1">
-                            <h4 className={`text-sm font-bold break-words leading-snug ${status === 'current' ? 'text-brand' : 'text-text'}`}>
-                              {slot.subject_name}
-                            </h4>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h4 className={`text-sm font-bold break-words leading-snug ${
+                                slot.is_cancelled
+                                  ? 'line-through text-text-muted'
+                                  : status === 'current'
+                                  ? 'text-brand'
+                                  : 'text-text'
+                              }`}>
+                                {slot.subject_name}
+                              </h4>
+                              {slot.is_cancelled ? (
+                                <Badge variant="danger" size="sm">
+                                  {__( 'Free Period', 'codeclove-school-management' )}
+                                </Badge>
+                              ) : slot.is_substitute ? (
+                                <Badge variant="warning" size="sm">
+                                  {__( 'Substitute', 'codeclove-school-management' )}
+                                </Badge>
+                              ) : null}
+                            </div>
                             <div className="flex items-center gap-3 text-xs text-text-muted mt-0.5 flex-wrap">
-                              {teacher && (
+                              {slot.is_cancelled ? (
+                                <span className="italic text-text-subtle">
+                                  {__( 'Cancelled', 'codeclove-school-management' )}
+                                </span>
+                              ) : teacher ? (
                                 <span className="inline-flex items-center gap-1">
                                   <User className="w-3 h-3 text-text-subtle shrink-0" />
                                   <span className="break-words">{teacher}</span>
+                                </span>
+                              ) : null}
+                              {slot.is_substitute && !slot.is_cancelled && slot.original_teacher_name && (
+                                <span className="text-3xs text-text-subtle">
+                                  {sprintf( __( 'Replacing %s', 'codeclove-school-management' ), slot.original_teacher_name )}
                                 </span>
                               )}
                               {roomClean && (
@@ -430,11 +456,20 @@ export const DashboardPage: React.FC = () => {
                                 </span>
                               )}
                             </div>
+                            {slot.substitute_reason && (
+                              <p className="mt-0.5 text-3xs text-text-subtle italic">
+                                {slot.substitute_reason}
+                              </p>
+                            )}
                           </div>
 
                           {/* Status Badge */}
                           <div className="shrink-0 text-right">
-                            {status === 'current' ? (
+                            {slot.is_cancelled ? (
+                              <Badge variant="danger" size="sm">
+                                {__( 'Cancelled', 'codeclove-school-management' )}
+                              </Badge>
+                            ) : status === 'current' ? (
                               <Badge variant="active" size="sm" className="gap-1 animate-pulse">
                                 <span className="h-1.5 w-1.5 rounded-full bg-success" />
                                 {__( 'Live Now', 'codeclove-school-management' )}
