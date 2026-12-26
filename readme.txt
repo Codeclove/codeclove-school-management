@@ -262,8 +262,7 @@ For full details see: https://codeclove.com/privacy-policy/
 == Changelog ==
 
 = 1.1.8 =
-* Security: Fixed an issue where unauthenticated public admission submissions could supply an arbitrary status or source; enforced server-side intake status allowlists, session and unit consistency checks, minimal submission receipts, and type guards on `POST /public/admissions`.
-* Security: Hardened `admissions.default_status` and `staff_onboarding.default_status` settings validation and runtime clamping so only initial intake statuses (`inquiry`, `submitted`, `under_review` for admissions; `submitted`, `under_review` for staff) can apply to public submissions.
+* Security: Hardened public admission and staff application submissions against forged statuses, sources, and invalid academic selections (reported by PhantomTee).
 * Improved: Fee Reminders & Notices: Added automatic pacing safeguards to prevent duplicate payment reminders and accidental notice floods.
 * Improved: Edition Comparison: Organized the Free vs. Pro overview by feature group for clearer capability comparisons.
 * Fixed: Invoice & Receipt Actions: Ensured free editions show print actions cleanly without unavailable PDF download buttons.
