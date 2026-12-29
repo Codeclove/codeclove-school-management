@@ -91,7 +91,7 @@ final class SchoolManagementContextAdapter implements ProductContextPort {
 			'install_age_bucket' => $this->readInstallAgeBucket(),
 			'onboarding_status'  => $onboarding_status,
 			'demo_data_loaded'   => $demo_loaded,
-			'scale_bucket'       => 1 === $demo_loaded ? 'demo' : $this->readStudentScaleBucket(),
+			'scale_bucket'       => $this->readStudentScaleBucket(),
 			'preset_code'        => $preset_code,
 			'preset_customized'  => $preset_customized,
 			'wp_version'         => $wp_version,
