@@ -14,7 +14,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: codeclove-school-management.php
-msgid "School Management System & ERP – CodeClove Pro"
+msgid "CodeClove School Management System Pro"
 msgstr ""
 
 #. Description of the plugin
@@ -1790,55 +1790,145 @@ msgstr ""
 msgid "System or locked roles cannot be deleted."
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:315
+#: includes/Modules/Settings/DeactivationFeedback.php:333
 msgid "Survey disabled in this environment."
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:320
+#: includes/Modules/Settings/DeactivationFeedback.php:338
 msgid "Invalid security token"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:324
+#: includes/Modules/Settings/DeactivationFeedback.php:342
 msgid "Unauthorized"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:329
+#: includes/Modules/Settings/DeactivationFeedback.php:347
 msgid "Invalid reason"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:357
+#: includes/Modules/Settings/DeactivationFeedback.php:375
 msgid "Invalid sub-topic for selected reason."
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:525
-msgid "Which setup step got in the way? (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:592
+msgid "What was hard to set up?"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:526
-msgid "Which feature do you need? (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:593
+msgid "Which feature is missing?"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:527
-msgid "Which language, country, or curriculum? (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:594
+msgid "Which language, country, or curriculum?"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:528
-msgid "What happened or which plugin conflicted? (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:595
+msgid "Describe the issue or plugin name"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:529
-msgid "Which tool are you comparing or moving to? (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:596
+msgid "Which tool are you considering?"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:530
-msgid "Please share any details (optional)"
+#: includes/Modules/Settings/DeactivationFeedback.php:597
+msgid "Tell us more"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:540
-msgid "Deactivating..."
+#: includes/Modules/Settings/DeactivationFeedback.php:607
+#: includes/Modules/Settings/DeactivationFeedback.php:783
+msgid "Send & deactivate"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:560
+#: includes/Modules/Settings/DeactivationFeedback.php:608
+msgid "Snooze & deactivate"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:609
+msgid "Deactivating…"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:628
+msgid "Why are you deactivating?"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:636
+msgid "Reason for deactivating"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:653
+msgid "Specific topic (optional)"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:673
+msgid "Open setup wizard"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:679
+msgid "Get help on WordPress.org"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:683
+#: includes/Modules/Settings/DeactivationFeedback.php:770
+msgid "(opens in new tab)"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:691
+msgid "Don't ask again for 7 days"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:700
+msgid "Additional details (optional)"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:713
+msgid "Reply to me about this"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:731
+msgid "Site domain (optional)"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:749
+msgid "Optional. Sends feedback, basic info, and a random install ID to CodeClove."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:757
+msgid "What's sent?"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:760
+msgid "Your choice, optional topic, and note (no student or personal data)."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:761
+msgid "Plugin, database, WordPress, and PHP versions, language, RTL, multisite, and site type. Local and dev sites never send."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:762
+msgid "Install age, setup status, demo flag, student range, and country preset (plus whether customized)."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:763
+msgid "Random install ID (stored as a keyed hash; local ID deleted on uninstall)."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:764
+msgid "No site URL, email, or consent version unless you check “Reply to me about this”."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:765
+msgid "Product slug, type, and edition. Skip or snoozing sends nothing; sending “Temporary deactivation” without snooze logs the reason."
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:769
+msgid "Privacy policy"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:780
+msgid "Skip & deactivate"
+msgstr ""
+
+#: includes/Modules/Settings/DeactivationFeedback.php:792
 #: src/components/feedback/FeedbackModal.js:335
 #: src/components/feedback/FeedbackModal.js:365
 #: src/components/ui/Modal.js:133
@@ -1851,57 +1941,6 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:565
-msgid "Quick Feedback"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:568
-msgid "If you have a moment, tell us why you are deactivating:"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:575
-msgid "Reason for deactivating"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:606
-msgid "Resume Setup Wizard →"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:612
-msgid "Get support on WordPress.org →"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:620
-msgid "Snooze this survey for 7 days"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:629
-msgid "Additional details (optional)"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:642
-msgid "You may contact me about this issue (optional)"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:650
-msgid "Email address (optional)"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:657
-msgid "Site domain, e.g. myschool.org (optional)"
-msgstr ""
-
-#. translators: %s: privacy policy link
-#: includes/Modules/Settings/DeactivationFeedback.php:666
-#, php-format
-msgid "Submitting sends your reason, plugin/WP/PHP version, language, environment category, setup counts, and a pseudonymous random install ID (keyed hash) to CodeClove. No site URL or email is sent unless you opt in above. %s"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:667
-msgid "Privacy Policy"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:676
 #: src/components/feedback/FeedbackModal.js:400
 #: src/components/ui/ConfirmDialog.js:66
 #: src/components/ui/form/DocumentManager.js:207
@@ -1956,39 +1995,31 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:680
-msgid "Skip & Deactivate"
+#: includes/Modules/Settings/DeactivationFeedback.php:908
+msgid "Temporary deactivation"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:683
-msgid "Submit & Deactivate"
+#: includes/Modules/Settings/DeactivationFeedback.php:909
+msgid "Hard to set up"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:802
-msgid "Temporary deactivation / troubleshooting"
+#: includes/Modules/Settings/DeactivationFeedback.php:910
+msgid "Missing a feature"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:803
-msgid "Difficulty setting it up"
+#: includes/Modules/Settings/DeactivationFeedback.php:911
+msgid "Language, country, or curriculum"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:804
-msgid "Missing a feature I need"
+#: includes/Modules/Settings/DeactivationFeedback.php:912
+msgid "Bug, slow speed, or conflict"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:805
-msgid "Language, country, or curriculum not supported"
+#: includes/Modules/Settings/DeactivationFeedback.php:913
+msgid "Just trying or switching tools"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:806
-msgid "Bug, slow performance, or plugin conflict"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:807
-msgid "Just testing or switching to another solution"
-msgstr ""
-
-#: includes/Modules/Settings/DeactivationFeedback.php:808
+#: includes/Modules/Settings/DeactivationFeedback.php:914
 #: includes/Shared/PdfDocumentService.php:1232
 #: src/modules/academics/SubjectsPage.js:79
 #: src/modules/academics/SubjectsPage.js:266
@@ -2001,43 +2032,43 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:819
+#: includes/Modules/Settings/DeactivationFeedback.php:925
 msgid "School profile"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:820
-msgid "Classes & year"
+#: includes/Modules/Settings/DeactivationFeedback.php:926
+msgid "Classes & school year"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:821
+#: includes/Modules/Settings/DeactivationFeedback.php:927
 msgid "CSV import"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:822
+#: includes/Modules/Settings/DeactivationFeedback.php:928
 msgid "Fees & invoices"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:823
+#: includes/Modules/Settings/DeactivationFeedback.php:929
 msgid "Portal pages"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:824
+#: includes/Modules/Settings/DeactivationFeedback.php:930
 msgid "Roles & access"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:825
+#: includes/Modules/Settings/DeactivationFeedback.php:931
 msgid "Exams & reports"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:826
+#: includes/Modules/Settings/DeactivationFeedback.php:932
 msgid "Online payments"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:827
-msgid "SMS / WhatsApp"
+#: includes/Modules/Settings/DeactivationFeedback.php:933
+msgid "SMS & WhatsApp"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:828
+#: includes/Modules/Settings/DeactivationFeedback.php:934
 #: src/layouts/Sidebar.js:97
 #: src/portal/layouts/PortalSidebar.js:29
 #: src/pro/modules/timetable/SubstitutePage.js:236
@@ -2045,48 +2076,48 @@ msgstr ""
 msgid "Timetable"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:829
-msgid "Transport / hostel"
+#: includes/Modules/Settings/DeactivationFeedback.php:935
+msgid "Transport & hostel"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:830
-msgid "Language / RTL"
+#: includes/Modules/Settings/DeactivationFeedback.php:936
+msgid "Language & RTL"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:831
+#: includes/Modules/Settings/DeactivationFeedback.php:937
 msgid "Curriculum & grading"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:832
-msgid "Currency / gateway"
+#: includes/Modules/Settings/DeactivationFeedback.php:938
+msgid "Currency & gateway"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:833
-msgid "Error / broken UI"
+#: includes/Modules/Settings/DeactivationFeedback.php:939
+msgid "Error or broken page"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:834
+#: includes/Modules/Settings/DeactivationFeedback.php:940
 msgid "Plugin conflict"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:835
+#: includes/Modules/Settings/DeactivationFeedback.php:941
 msgid "Too slow"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:836
-msgid "Admissions / portal"
+#: includes/Modules/Settings/DeactivationFeedback.php:942
+msgid "Admissions & portal"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:837
-msgid "Just testing"
+#: includes/Modules/Settings/DeactivationFeedback.php:943
+msgid "Just trying it out"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:838
-msgid "Switching to SaaS"
+#: includes/Modules/Settings/DeactivationFeedback.php:944
+msgid "Cloud software"
 msgstr ""
 
-#: includes/Modules/Settings/DeactivationFeedback.php:839
-msgid "Switching WP plugin"
+#: includes/Modules/Settings/DeactivationFeedback.php:945
+msgid "Another WordPress plugin"
 msgstr ""
 
 #: includes/Modules/Settings/DemoDataService.php:84
@@ -12967,6 +12998,7 @@ msgstr ""
 msgid "Locked after payment recorded."
 msgstr ""
 
+#: includes/Modules/Settings/DeactivationFeedback.php:718
 #: src/modules/finance/InvoiceDetailPage.js:178
 #: src/modules/staff/StaffApplicationsPage.js:131
 #: src/modules/staff/StaffDirectoryPage.js:76

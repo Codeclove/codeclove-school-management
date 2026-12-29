@@ -26,7 +26,6 @@
 
 	var form = dialog.querySelector('[data-ccsm-df="form"]');
 	var closeBtn = dialog.querySelector('[data-ccsm-df="close"]');
-	var cancelBtn = dialog.querySelector('[data-ccsm-df="cancel"]');
 	var skipBtn = dialog.querySelector('[data-ccsm-df="skip"]');
 	var submitBtn = dialog.querySelector('[data-ccsm-df="submit"]');
 	var detailWrap = dialog.querySelector('[data-ccsm-df="detail-wrap"]');
@@ -48,6 +47,18 @@
 	var selectedSubTopic = '';
 	var submitting = false;
 	var lastTrigger = null;
+
+	var submitLabel = submitBtn ? submitBtn.textContent.trim() : '';
+	var snoozeSubmitLabel = config.snoozeSubmitText || submitLabel;
+
+	function syncSubmitLabel() {
+		var selected = form.querySelector('input[name="ccsm_df_reason"]:checked');
+		if (selected && selected.value === 'temporary' && snoozeInput && snoozeInput.checked) {
+			submitBtn.textContent = snoozeSubmitLabel;
+		} else {
+			submitBtn.textContent = submitLabel;
+		}
+	}
 
 	function resetChips() {
 		selectedSubTopic = '';
@@ -78,9 +89,28 @@
 		}
 	}
 
+	function toSafeRedirectUrl(href) {
+		if (!href) {
+			return '';
+		}
+		try {
+			var parsed = new URL(href, window.location.href);
+			if (
+				(parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+				parsed.origin === window.location.origin
+			) {
+				return parsed.href;
+			}
+		} catch (err) {
+			return '';
+		}
+		return '';
+	}
+
 	function redirectNow() {
-		if (redirectUrl) {
-			window.location.href = redirectUrl;
+		var safeUrl = toSafeRedirectUrl(redirectUrl);
+		if (safeUrl) {
+			window.location.href = safeUrl;
 		}
 	}
 
@@ -95,9 +125,6 @@
 
 	if (closeBtn) {
 		closeBtn.addEventListener('click', closeDialog);
-	}
-	if (cancelBtn) {
-		cancelBtn.addEventListener('click', closeDialog);
 	}
 
 	dialog.addEventListener('cancel', function (e) {
@@ -122,7 +149,7 @@
 	});
 
 	form.addEventListener('click', function (e) {
-		var chip = e.target.closest ? e.target.closest('.ccsm-df-chip') : null;
+		var chip = e.target.closest('.ccsm-df-chip');
 		if (!chip) {
 			return;
 		}
@@ -148,12 +175,20 @@
 			return;
 		}
 
+		if (e.target === snoozeInput) {
+			syncSubmitLabel();
+			return;
+		}
+
 		if (e.target.name !== 'ccsm_df_reason') {
 			return;
 		}
 
 		var reason = e.target.value;
-		var meta = (config.reasons && config.reasons[reason]) || null;
+		var meta =
+			config.reasons && Object.prototype.hasOwnProperty.call(config.reasons, reason)
+				? config.reasons[reason]
+				: null;
 		if (!meta) {
 			return;
 		}
@@ -195,12 +230,17 @@
 			}
 			if (detailWrap && commentEl) {
 				detailWrap.hidden = false;
-				commentEl.placeholder = (config.placeholders && config.placeholders[reason]) || '';
+				commentEl.placeholder =
+					config.placeholders && Object.prototype.hasOwnProperty.call(config.placeholders, reason)
+						? config.placeholders[reason]
+						: '';
 			}
 			if (contactWrap) {
 				contactWrap.hidden = !meta.allows_contact;
 			}
 		}
+
+		syncSubmitLabel();
 	});
 
 	skipBtn.addEventListener('click', function () {
@@ -224,14 +264,11 @@
 		submitting = true;
 		submitBtn.disabled = true;
 		skipBtn.disabled = true;
-		if (cancelBtn) {
-			cancelBtn.disabled = true;
-		}
 		if (closeBtn) {
 			closeBtn.disabled = true;
 		}
 
-		var label = config.submittingText || 'Deactivating...';
+		var label = config.submittingText || submitLabel;
 		submitBtn.textContent = label;
 		if (statusEl) {
 			statusEl.textContent = label;

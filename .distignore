@@ -2,6 +2,7 @@
 .github
 .gitignore
 .distignore
+.wordpress-org
 admin/src
 admin/node_modules
 admin/index.html

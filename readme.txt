@@ -4,7 +4,7 @@ Tags: school management, student management, attendance, student portal, fees
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.8
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ School management Free Forever for WordPress: students, staff, admissions, atten
 
 == Description ==
 
-**CodeClove School Management System** is a complete, **Free Forever** self-hosted school administration plugin for WordPress. Manage unlimited students, staff, academic sessions, daily attendance, fee invoices, and a parent-student self-service portal — all from your WordPress admin. No SaaS subscription, no per-student fees, and no data leaving your server.
+**CodeClove School Management System** is a complete, **Free Forever** self-hosted school administration plugin for WordPress. Manage unlimited students, staff, academic sessions, daily attendance, fee invoices, and a parent-student self-service portal — all from your WordPress admin. No SaaS subscription, no per-student fees, and no data leaving your server by default.
 
 Built to adapt to **any education system**: start with an India, US, or UK starter preset (or configure your own custom setup), then rename any of **15 built-in terms** (singular & plural) to match K-12 schools, colleges, coaching centers, tutoring practices, or music and dance studios.
 
@@ -224,6 +224,9 @@ All bundled libraries are open-source and GPL-compatible.
 
 == Upgrade Notice ==
 
+= 1.2.0 =
+Recommended upgrade from 1.1.x: updated plugin name, cleaner optional deactivation feedback dialog, and the 1.1.8 admission security fixes.
+
 = 1.1.8 =
 Security fix: prevents unauthenticated status/source spoofing on public admission forms and validates session, unit, and default-status settings. Also adds reminder/notice pacing safeguards and cleaner print actions. Schools on 1.1.7 should update promptly and review any unexpected accepted rows.
 
@@ -242,10 +245,10 @@ This plugin makes no background or automatic network requests. The one external 
 
 = Deactivation Feedback =
 
-An optional survey is shown when an administrator deactivates the plugin on the Plugins screen. Submission is voluntary — clicking "Skip & Deactivate" sends nothing, and selecting "Temporary deactivation" with snooze enabled sends nothing for 7 days.
+An optional survey is shown when an administrator deactivates the plugin on the Plugins screen. Submission is voluntary — clicking "Skip & deactivate" sends nothing, and selecting "Temporary deactivation" with "Don't ask again for 7 days" checked sends nothing for 7 days. (Selecting "Temporary deactivation" without checking that box and clicking "Send & deactivate" still sends the non-churn reason.)
 
 * **Triggered by:** Administrator choosing to submit the deactivation survey on a non-local site (not by deactivating alone).
-* **Data sent:** Selected reason, optional sub-topic and comment (max 1,000 characters), plugin/database/WordPress/PHP version, site language, RTL/multisite flag, environment category (staging / disposable free host / production), onboarding status, demo-data flag, coarse student-count bucket, preset code, and a pseudonymous random per-install ID (keyed hash on CodeClove servers). **No site URL, site domain, or email address is sent unless you explicitly check the optional follow-up box.**
+* **Data sent:** Product slug/type/edition, selected reason, optional sub-topic and note (max 1,000 characters — please do not include student names or sensitive personal details), plugin/database/WordPress/PHP version, site language, RTL/multisite flag, environment category (staging / disposable free host / production), install age range, onboarding status, demo-data flag, coarse student-count bucket, preset code and customization flag, and a random per-install UUIDv4 sent over HTTPS and stored only as a keyed hash on CodeClove servers (raw UUID is not retained). **No site URL, site domain, or email address is sent unless you explicitly check the optional reply box (and the outbound request overrides WordPress's default User-Agent so your site URL is excluded; standard HTTPS server IPs remain visible at transport level).** When opting in, a consent version stamp is also recorded.
 * **Local drop & retention:** Local and development sites are dropped locally before any network request is made. Staging, ignored, and route-anomaly records are purged after 90 days; opt-in email/domain fields are nulled after 180 days; disposable free-host rows after 12 months; aggregate non-PII records after 24 months.
 * **Endpoint:** `https://analytics.codeclove.com/v1/plugins/codeclove-school-management/deactivations`
 * **Provider:** CodeClove
@@ -256,7 +259,7 @@ An optional survey is shown when an administrator deactivates the plugin on the 
 
 This plugin does not collect or transmit any data by default.
 
-If an administrator voluntarily submits the deactivation survey (clicking "Skip & Deactivate" sends nothing), CodeClove receives: the selected reason, optional sub-topic and comment, plugin/database/WordPress/PHP version, site language, RTL/multisite flag, coarse environment category, onboarding status, demo-data flag, coarse student-count bucket, preset code, and a pseudonymous random per-install ID (keyed hash, not stored as raw UUID). No site URL, domain, or email address is transmitted unless the administrator explicitly checks the optional follow-up consent box.
+If an administrator voluntarily submits the deactivation survey (clicking "Skip & deactivate" sends nothing; checking "Don't ask again for 7 days" on "Temporary deactivation" sends nothing for 7 days), CodeClove receives: product slug/type/edition, the selected reason, optional sub-topic and note (please do not include student names or personal details), plugin/database/WordPress/PHP version, site language, RTL/multisite flag, coarse environment category, install age range, onboarding status, demo-data flag, coarse student-count bucket, preset code and customization flag, and a random per-install UUIDv4 sent over HTTPS and stored only as a keyed hash on CodeClove servers (not stored as raw UUID). No site URL, domain, or email address is transmitted unless the administrator explicitly checks the optional reply consent box (which also records a consent version stamp). Outbound requests override WordPress's default User-Agent so the site URL is excluded.
 
 Retention: opt-in email/domain fields are wiped after 180 days; staging and ignored rows after 90 days; disposable free-host rows after 12 months; aggregate non-PII rows after 24 months. Because raw install UUIDs are not stored (only keyed hashes, GDPR Art. 11), erasure requests match opt-in email/domain or a caller-provided install ID / hash.
 
@@ -265,6 +268,11 @@ Endpoint: https://analytics.codeclove.com/v1/plugins/codeclove-school-management
 For full details and deletion requests (DSAR), see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
+
+= 1.2.0 =
+* Improved: Standardized plugin name across WordPress.
+* Improved: Cleaner optional deactivation feedback dialog with clearer privacy details and a 7-day snooze.
+* Fixed: Setup wizard link in the deactivation dialog now opens the wizard directly.
 
 = 1.1.8 =
 * Security: Hardened public admission and staff application submissions against forged statuses, sources, and invalid academic selections (reported by PhantomTee).

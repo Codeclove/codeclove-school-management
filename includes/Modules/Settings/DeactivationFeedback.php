@@ -37,10 +37,8 @@ final class DeactivationFeedback {
 	public const ENDPOINT_URL      = 'https://analytics.codeclove.com/v1/plugins/codeclove-school-management/deactivations';
 	public const PRODUCT_TYPE      = 'plugins';
 	public const PRODUCT_SLUG      = 'codeclove-school-management';
-	public const OPTION_PREFIX     = 'codeclove';
 	public const INSTALL_ID_OPTION = 'codeclove_anon_install_id';
 	public const SNOOZE_OPTION     = 'codeclove_feedback_snooze_until';
-	public const HANDLE_PREFIX     = 'ccsm';
 	public const ASSET_HANDLE      = 'ccsm-deactivation-feedback';
 	public const AJAX_ACTION       = 'ccsm_deactivate_feedback';
 	public const NONCE_ACTION      = 'ccsm_deactivate_feedback';
@@ -94,6 +92,8 @@ final class DeactivationFeedback {
 
 	private const LOCAL_HOST_SUFFIXES = [
 		'.local',
+		'.localdomain',
+		'.home.arpa',
 		'.test',
 		'.localhost',
 		'.ddev.site',
@@ -102,6 +102,10 @@ final class DeactivationFeedback {
 		'.nip.io',
 		'.sslip.io',
 		'.invalid',
+	];
+
+	private const DEVELOPMENT_HOST_SUFFIXES = [
+		'.example',
 	];
 
 	private const DISPOSABLE_FREE_SUFFIXES = [
@@ -137,10 +141,6 @@ final class DeactivationFeedback {
 		'.tastewp.com',
 		'.flywheelsites.com',
 		'.sg-host.com',
-	];
-
-	private const DEVELOPMENT_HOST_PREFIXES = [
-		'dev.',
 	];
 
 	private const STAGING_HOST_PREFIXES = [
@@ -251,6 +251,24 @@ final class DeactivationFeedback {
 		if ( function_exists( 'is_multisite' ) && is_multisite() ) {
 			delete_site_option( $install_id_option );
 			delete_site_option( $snooze_option );
+
+			if ( function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) && function_exists( 'restore_current_blog' ) ) {
+				$site_ids = get_sites(
+					[
+						'fields' => 'ids',
+						'number' => 500,
+					]
+				);
+				foreach ( $site_ids as $site_id ) {
+					switch_to_blog( (int) $site_id );
+					try {
+						delete_option( $install_id_option );
+						delete_option( $snooze_option );
+					} finally {
+						restore_current_blog();
+					}
+				}
+			}
 		}
 	}
 
@@ -418,7 +436,7 @@ final class DeactivationFeedback {
 		}
 
 		$filtered_url = (string) apply_filters( 'codeclove_deactivation_api_url', self::ENDPOINT_URL );
-		$receiver_url = str_starts_with( $filtered_url, 'https://' )
+		$receiver_url = str_starts_with( strtolower( $filtered_url ), 'https://' )
 			? $filtered_url
 			: self::ENDPOINT_URL;
 
@@ -441,11 +459,15 @@ final class DeactivationFeedback {
 	 * @param string $home_url    Output of home_url().
 	 */
 	public static function classifyEnvironment( string $wp_env_type, string $home_url ): string {
-		$host = strtolower( (string) wp_parse_url( $home_url, PHP_URL_HOST ) );
-		$host = trim( $host, '[]' );
+		$host = rtrim( (string) wp_parse_url( $home_url, PHP_URL_HOST ), '.' );
+		$host = strtolower( trim( $host, '[]' ) );
+		$host = rtrim( $host, '.' );
 
 		if ( '' !== $host ) {
 			if ( in_array( $host, self::LOCAL_EXACT_HOSTS, true ) ) {
+				return 'local';
+			}
+			if ( self::isLocalOrNonPublicIp( $host ) ) {
 				return 'local';
 			}
 			foreach ( self::LOCAL_HOST_SUFFIXES as $suffix ) {
@@ -463,13 +485,13 @@ final class DeactivationFeedback {
 			return 'development';
 		}
 		if ( '' !== $host ) {
-			foreach ( self::DEVELOPMENT_HOST_PREFIXES as $prefix ) {
-				if ( str_starts_with( $host, $prefix ) ) {
+			if ( str_starts_with( $host, 'dev.' ) || str_contains( $host, '.dev.' ) ) {
+				return 'development';
+			}
+			foreach ( self::DEVELOPMENT_HOST_SUFFIXES as $suffix ) {
+				if ( str_ends_with( $host, $suffix ) ) {
 					return 'development';
 				}
-			}
-			if ( str_contains( $host, '.dev.' ) ) {
-				return 'development';
 			}
 		}
 
@@ -505,6 +527,51 @@ final class DeactivationFeedback {
 	}
 
 	/**
+	 * Checks whether a host string is a loopback, link-local, unspecified, ULA, private, or reserved IP literal.
+	 *
+	 * @param string $host Lowercase host without brackets or trailing dot.
+	 */
+	private static function isLocalOrNonPublicIp( string $host ): bool {
+		if ( false === filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+
+		$ip     = $host;
+		$packed = inet_pton( $host );
+		if ( is_string( $packed ) && 16 === strlen( $packed ) ) {
+			// Unwrap IPv4-mapped IPv6 literals (::ffff:a.b.c.d and ::ffff:xxxx:xxxx).
+			if ( substr( $packed, 0, 12 ) === "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff" ) {
+				$v4 = inet_ntop( substr( $packed, 12, 4 ) );
+				if ( is_string( $v4 ) ) {
+					$ip     = $v4;
+					$packed = substr( $packed, 12, 4 );
+				}
+			} else {
+				// :: (unspecified) and ::1 (loopback).
+				if ( $packed === str_repeat( "\x00", 16 ) || $packed === str_repeat( "\x00", 15 ) . "\x01" ) {
+					return true;
+				}
+				// fc00::/7 (unique local) and fe80::/10 (link-local).
+				$b0 = ord( $packed[0] );
+				$b1 = ord( $packed[1] );
+				if ( ( $b0 & 0xfe ) === 0xfc || ( 0xfe === $b0 && ( $b1 & 0xc0 ) === 0x80 ) ) {
+					return true;
+				}
+			}
+		}
+
+		if ( is_string( $packed ) && 4 === strlen( $packed ) ) {
+			$o0 = ord( $packed[0] );
+			$o1 = ord( $packed[1] );
+			if ( 0 === $o0 || 127 === $o0 || ( 169 === $o0 && 254 === $o1 ) ) {
+				return true;
+			}
+		}
+
+		return false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	/**
 	 * Renders the native <dialog> markup with data-config (zero window globals).
 	 */
 	public static function render_modal(): void {
@@ -522,24 +589,26 @@ final class DeactivationFeedback {
 		$reason_labels = self::reasonLabels();
 		$chip_labels   = self::subTopicLabels();
 		$placeholders  = [
-			'setup_difficulty'        => __( 'Which setup step got in the way? (optional)', 'codeclove-school-management' ),
-			'missing_feature'         => __( 'Which feature do you need? (optional)', 'codeclove-school-management' ),
-			'language_or_country'     => __( 'Which language, country, or curriculum? (optional)', 'codeclove-school-management' ),
-			'bug_or_conflict'         => __( 'What happened or which plugin conflicted? (optional)', 'codeclove-school-management' ),
-			'switching_or_evaluating' => __( 'Which tool are you comparing or moving to? (optional)', 'codeclove-school-management' ),
-			'other'                   => __( 'Please share any details (optional)', 'codeclove-school-management' ),
+			'setup_difficulty'        => __( 'What was hard to set up?', 'codeclove-school-management' ),
+			'missing_feature'         => __( 'Which feature is missing?', 'codeclove-school-management' ),
+			'language_or_country'     => __( 'Which language, country, or curriculum?', 'codeclove-school-management' ),
+			'bug_or_conflict'         => __( 'Describe the issue or plugin name', 'codeclove-school-management' ),
+			'switching_or_evaluating' => __( 'Which tool are you considering?', 'codeclove-school-management' ),
+			'other'                   => __( 'Tell us more', 'codeclove-school-management' ),
 		];
 
 		$config = [
-			'productSlug'    => self::PRODUCT_SLUG,
-			'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
-			'action'         => self::AJAX_ACTION,
-			'nonce'          => wp_create_nonce( self::NONCE_ACTION ),
-			'maxComment'     => self::MAX_COMMENT_CHARS,
-			'placeholders'   => $placeholders,
-			'submittingText' => __( 'Deactivating...', 'codeclove-school-management' ),
-			'timeoutMs'      => 1500,
-			'reasons'        => self::REASONS,
+			'productSlug'      => self::PRODUCT_SLUG,
+			'ajaxUrl'          => admin_url( 'admin-ajax.php' ),
+			'action'           => self::AJAX_ACTION,
+			'nonce'            => wp_create_nonce( self::NONCE_ACTION ),
+			'maxComment'       => self::MAX_COMMENT_CHARS,
+			'placeholders'     => $placeholders,
+			'submitText'       => __( 'Send & deactivate', 'codeclove-school-management' ),
+			'snoozeSubmitText' => __( 'Snooze & deactivate', 'codeclove-school-management' ),
+			'submittingText'   => __( 'Deactivating…', 'codeclove-school-management' ),
+			'timeoutMs'        => 1500,
+			'reasons'          => self::REASONS,
 		];
 
 		$encoded_config = wp_json_encode( $config );
@@ -549,142 +618,183 @@ final class DeactivationFeedback {
 			id="ccsm-df-dialog"
 			class="ccsm-df-dialog"
 			aria-labelledby="ccsm-df-title"
-			aria-describedby="ccsm-df-desc"
+			tabindex="-1"
+			autofocus
 			data-config="<?php echo esc_attr( false !== $encoded_config ? $encoded_config : '{}' ); ?>"
 		>
 			<div class="ccsm-df-surface">
+				<header class="ccsm-df-header">
+					<h2 id="ccsm-df-title" class="ccsm-df-title">
+						<?php esc_html_e( 'Why are you deactivating?', 'codeclove-school-management' ); ?>
+					</h2>
+				</header>
+
+				<form class="ccsm-df-form" data-ccsm-df="form" novalidate>
+					<div class="ccsm-df-body">
+						<fieldset class="ccsm-df-reasons">
+							<legend class="screen-reader-text">
+								<?php esc_html_e( 'Reason for deactivating', 'codeclove-school-management' ); ?>
+							</legend>
+							<?php foreach ( self::REASONS as $reason_key => $meta ) : ?>
+								<div class="ccsm-df-reason-item">
+									<label class="ccsm-df-reason-label">
+										<input
+											type="radio"
+											name="ccsm_df_reason"
+											value="<?php echo esc_attr( $reason_key ); ?>"
+										>
+										<span><?php echo esc_html( $reason_labels[ $reason_key ] ?? $reason_key ); ?></span>
+									</label>
+
+									<?php if ( ! empty( $meta['sub_topics'] ) ) : ?>
+										<div
+											class="ccsm-df-chips"
+											role="group"
+											aria-label="<?php esc_attr_e( 'Specific topic (optional)', 'codeclove-school-management' ); ?>"
+											data-chips-for="<?php echo esc_attr( $reason_key ); ?>"
+											hidden
+										>
+											<?php foreach ( $meta['sub_topics'] as $topic_key ) : ?>
+												<button
+													type="button"
+													class="ccsm-df-chip"
+													data-sub-topic="<?php echo esc_attr( $topic_key ); ?>"
+													aria-pressed="false"
+												>
+													<?php echo esc_html( $chip_labels[ $topic_key ] ?? $topic_key ); ?>
+												</button>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
+
+									<?php if ( 'setup_difficulty' === $reason_key ) : ?>
+										<p class="ccsm-df-help" data-help-for="setup_difficulty" hidden>
+											<a href="<?php echo esc_url( admin_url( 'admin.php?page=codeclove-school-management#/setup' ) ); ?>">
+												<?php esc_html_e( 'Open setup wizard', 'codeclove-school-management' ); ?>
+											</a>
+										</p>
+									<?php elseif ( 'bug_or_conflict' === $reason_key ) : ?>
+										<p class="ccsm-df-help" data-help-for="bug_or_conflict" hidden>
+											<a href="https://wordpress.org/support/plugin/codeclove-school-management/" target="_blank" rel="noopener noreferrer">
+												<span><?php esc_html_e( 'Get help on WordPress.org', 'codeclove-school-management' ); ?></span>
+												<svg class="ccsm-df-ext-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+													<path d="M4.5 2.5h5v5M9.5 2.5 3.5 8.5" />
+												</svg>
+												<span class="screen-reader-text"><?php esc_html_e( '(opens in new tab)', 'codeclove-school-management' ); ?></span>
+											</a>
+										</p>
+									<?php endif; ?>
+
+									<?php if ( 'temporary' === $reason_key ) : ?>
+										<label class="ccsm-df-snooze" data-ccsm-df="snooze-wrap" hidden>
+											<input type="checkbox" name="ccsm_df_snooze" value="1">
+											<span><?php esc_html_e( "Don't ask again for 7 days", 'codeclove-school-management' ); ?></span>
+										</label>
+									<?php endif; ?>
+								</div>
+							<?php endforeach; ?>
+						</fieldset>
+
+						<div class="ccsm-df-detail-wrap" data-ccsm-df="detail-wrap" hidden>
+							<label class="screen-reader-text" for="ccsm-df-comment">
+								<?php esc_html_e( 'Additional details (optional)', 'codeclove-school-management' ); ?>
+							</label>
+							<textarea
+								id="ccsm-df-comment"
+								class="ccsm-df-textarea"
+								rows="2"
+								maxlength="<?php echo esc_attr( (string) self::MAX_COMMENT_CHARS ); ?>"
+							></textarea>
+						</div>
+
+						<div class="ccsm-df-contact-wrap" data-ccsm-df="contact-wrap" hidden>
+							<label class="ccsm-df-consent-label">
+								<input type="checkbox" name="ccsm_df_consent_contact" value="1" data-ccsm-df="consent-toggle">
+								<span><?php esc_html_e( 'Reply to me about this', 'codeclove-school-management' ); ?></span>
+							</label>
+							<div class="ccsm-df-contact-fields" data-ccsm-df="contact-fields" hidden>
+								<div class="ccsm-df-field">
+									<label class="ccsm-df-field-label" for="ccsm-df-contact-email">
+										<?php esc_html_e( 'Email', 'codeclove-school-management' ); ?>
+									</label>
+									<input
+										id="ccsm-df-contact-email"
+										type="email"
+										class="ccsm-df-input"
+										name="ccsm_df_contact_email"
+										autocomplete="email"
+										placeholder="you@myschool.org"
+									>
+								</div>
+								<div class="ccsm-df-field">
+									<label class="ccsm-df-field-label" for="ccsm-df-site-domain">
+										<?php esc_html_e( 'Site domain (optional)', 'codeclove-school-management' ); ?>
+									</label>
+									<input
+										id="ccsm-df-site-domain"
+										type="text"
+										inputmode="url"
+										dir="ltr"
+										class="ccsm-df-input"
+										name="ccsm_df_site_domain"
+										autocomplete="off"
+										placeholder="myschool.org"
+									>
+								</div>
+							</div>
+						</div>
+
+						<div class="ccsm-df-privacy">
+							<p class="ccsm-df-privacy-line">
+								<?php esc_html_e( 'Optional. Sends feedback, basic info, and a random install ID to CodeClove.', 'codeclove-school-management' ); ?>
+							</p>
+							<div class="ccsm-df-disclosure-row">
+								<details class="ccsm-df-privacy-details">
+									<summary class="ccsm-df-disclosure-summary">
+										<svg class="ccsm-df-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M4.5 2.5 8 6l-3.5 3.5" />
+										</svg>
+										<span><?php esc_html_e( "What's sent?", 'codeclove-school-management' ); ?></span>
+									</summary>
+									<ul class="ccsm-df-disclosure-list">
+										<li><?php esc_html_e( 'Your choice, optional topic, and note (no student or personal data).', 'codeclove-school-management' ); ?></li>
+										<li><?php esc_html_e( 'Plugin, database, WordPress, and PHP versions, language, RTL, multisite, and site type. Local and dev sites never send.', 'codeclove-school-management' ); ?></li>
+										<li><?php esc_html_e( 'Install age, setup status, demo flag, student range, and country preset (plus whether customized).', 'codeclove-school-management' ); ?></li>
+										<li><?php esc_html_e( 'Random install ID (stored as a keyed hash; local ID deleted on uninstall).', 'codeclove-school-management' ); ?></li>
+										<li><?php esc_html_e( 'No site URL, email, or consent version unless you check “Reply to me about this”.', 'codeclove-school-management' ); ?></li>
+										<li><?php esc_html_e( 'Product slug, type, and edition. Skip or snoozing sends nothing; sending “Temporary deactivation” without snooze logs the reason.', 'codeclove-school-management' ); ?></li>
+									</ul>
+								</details>
+								<a class="ccsm-df-privacy-link" href="<?php echo esc_url( self::PRIVACY_URL ); ?>" target="_blank" rel="noopener noreferrer">
+									<?php esc_html_e( 'Privacy policy', 'codeclove-school-management' ); ?>
+									<span class="screen-reader-text"><?php esc_html_e( '(opens in new tab)', 'codeclove-school-management' ); ?></span>
+								</a>
+							</div>
+						</div>
+
+						<p class="ccsm-df-status screen-reader-text" role="status" aria-live="polite" data-ccsm-df="status"></p>
+					</div>
+
+					<footer class="ccsm-df-footer">
+						<button type="button" class="ccsm-df-btn ccsm-df-btn--secondary" data-ccsm-df="skip">
+							<?php esc_html_e( 'Skip & deactivate', 'codeclove-school-management' ); ?>
+						</button>
+						<button type="submit" class="ccsm-df-btn ccsm-df-btn--primary" data-ccsm-df="submit" disabled>
+							<?php esc_html_e( 'Send & deactivate', 'codeclove-school-management' ); ?>
+						</button>
+					</footer>
+				</form>
+
 				<button
 					type="button"
 					class="ccsm-df-close"
 					data-ccsm-df="close"
 					aria-label="<?php esc_attr_e( 'Close', 'codeclove-school-management' ); ?>"
-				>&times;</button>
-
-				<header class="ccsm-df-header">
-					<h2 id="ccsm-df-title" class="ccsm-df-title">
-						<?php esc_html_e( 'Quick Feedback', 'codeclove-school-management' ); ?>
-					</h2>
-					<p id="ccsm-df-desc" class="ccsm-df-desc">
-						<?php esc_html_e( 'If you have a moment, tell us why you are deactivating:', 'codeclove-school-management' ); ?>
-					</p>
-				</header>
-
-				<form class="ccsm-df-form" data-ccsm-df="form" novalidate>
-					<fieldset class="ccsm-df-reasons">
-						<legend class="screen-reader-text">
-							<?php esc_html_e( 'Reason for deactivating', 'codeclove-school-management' ); ?>
-						</legend>
-						<?php foreach ( self::REASONS as $reason_key => $meta ) : ?>
-							<div class="ccsm-df-reason-item" data-reason-item="<?php echo esc_attr( $reason_key ); ?>">
-								<label class="ccsm-df-reason-label">
-									<input
-										type="radio"
-										name="ccsm_df_reason"
-										value="<?php echo esc_attr( $reason_key ); ?>"
-									>
-									<span><?php echo esc_html( $reason_labels[ $reason_key ] ?? $reason_key ); ?></span>
-								</label>
-
-								<?php if ( ! empty( $meta['sub_topics'] ) ) : ?>
-									<div class="ccsm-df-chips" data-chips-for="<?php echo esc_attr( $reason_key ); ?>" hidden>
-										<?php foreach ( $meta['sub_topics'] as $topic_key ) : ?>
-											<button
-												type="button"
-												class="ccsm-df-chip"
-												data-sub-topic="<?php echo esc_attr( $topic_key ); ?>"
-												aria-pressed="false"
-											>
-												<?php echo esc_html( $chip_labels[ $topic_key ] ?? $topic_key ); ?>
-											</button>
-										<?php endforeach; ?>
-									</div>
-								<?php endif; ?>
-
-								<?php if ( 'setup_difficulty' === $reason_key ) : ?>
-									<p class="ccsm-df-help" data-help-for="setup_difficulty" hidden>
-										<a href="<?php echo esc_url( admin_url( 'admin.php?page=codeclove-school-management#/onboarding' ) ); ?>">
-											<?php esc_html_e( 'Resume Setup Wizard →', 'codeclove-school-management' ); ?>
-										</a>
-									</p>
-								<?php elseif ( 'bug_or_conflict' === $reason_key ) : ?>
-									<p class="ccsm-df-help" data-help-for="bug_or_conflict" hidden>
-										<a href="https://wordpress.org/support/plugin/codeclove-school-management/" target="_blank" rel="noopener noreferrer">
-											<?php esc_html_e( 'Get support on WordPress.org →', 'codeclove-school-management' ); ?>
-										</a>
-									</p>
-								<?php endif; ?>
-
-								<?php if ( 'temporary' === $reason_key ) : ?>
-									<label class="ccsm-df-snooze" data-ccsm-df="snooze-wrap" hidden>
-										<input type="checkbox" name="ccsm_df_snooze" value="1">
-										<span><?php esc_html_e( 'Snooze this survey for 7 days', 'codeclove-school-management' ); ?></span>
-									</label>
-								<?php endif; ?>
-							</div>
-						<?php endforeach; ?>
-					</fieldset>
-
-					<div class="ccsm-df-detail-wrap" data-ccsm-df="detail-wrap" hidden>
-						<label class="screen-reader-text" for="ccsm-df-comment">
-							<?php esc_html_e( 'Additional details (optional)', 'codeclove-school-management' ); ?>
-						</label>
-						<textarea
-							id="ccsm-df-comment"
-							class="ccsm-df-textarea"
-							rows="2"
-							maxlength="<?php echo esc_attr( (string) self::MAX_COMMENT_CHARS ); ?>"
-						></textarea>
-					</div>
-
-					<div class="ccsm-df-contact-wrap" data-ccsm-df="contact-wrap" hidden>
-						<label class="ccsm-df-consent-label">
-							<input type="checkbox" name="ccsm_df_consent_contact" value="1" data-ccsm-df="consent-toggle">
-							<span><?php esc_html_e( 'You may contact me about this issue (optional)', 'codeclove-school-management' ); ?></span>
-						</label>
-						<div class="ccsm-df-contact-fields" data-ccsm-df="contact-fields" hidden>
-							<input
-								type="email"
-								class="ccsm-df-input"
-								name="ccsm_df_contact_email"
-								autocomplete="email"
-								placeholder="<?php esc_attr_e( 'Email address (optional)', 'codeclove-school-management' ); ?>"
-							>
-							<input
-								type="text"
-								class="ccsm-df-input"
-								name="ccsm_df_site_domain"
-								autocomplete="off"
-								placeholder="<?php esc_attr_e( 'Site domain, e.g. myschool.org (optional)', 'codeclove-school-management' ); ?>"
-							>
-						</div>
-					</div>
-
-					<p class="ccsm-df-privacy">
-						<?php
-						printf(
-							/* translators: %s: privacy policy link */
-							esc_html__( 'Submitting sends your reason, plugin/WP/PHP version, language, environment category, setup counts, and a pseudonymous random install ID (keyed hash) to CodeClove. No site URL or email is sent unless you opt in above. %s', 'codeclove-school-management' ),
-							'<a href="' . esc_url( self::PRIVACY_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Privacy Policy', 'codeclove-school-management' ) . '</a>'
-						);
-						?>
-					</p>
-
-					<p class="ccsm-df-status screen-reader-text" role="status" aria-live="polite" data-ccsm-df="status"></p>
-
-					<footer class="ccsm-df-footer">
-						<button type="button" class="ccsm-df-cancel" data-ccsm-df="cancel">
-							<?php esc_html_e( 'Cancel', 'codeclove-school-management' ); ?>
-						</button>
-						<div class="ccsm-df-actions">
-							<button type="button" class="button button-secondary" data-ccsm-df="skip">
-								<?php esc_html_e( 'Skip & Deactivate', 'codeclove-school-management' ); ?>
-							</button>
-							<button type="submit" class="button button-primary" data-ccsm-df="submit" disabled>
-								<?php esc_html_e( 'Submit & Deactivate', 'codeclove-school-management' ); ?>
-							</button>
-						</div>
-					</footer>
-				</form>
+				>
+					<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+						<path d="M4 4l8 8M12 4l-8 8" />
+					</svg>
+				</button>
 			</div>
 		</dialog>
 		<?php
@@ -701,10 +811,6 @@ final class DeactivationFeedback {
 		}
 
 		$uid = $this->ids->uuidV4();
-		if ( ! self::isValidInstallId( $uid ) ) {
-			$uid = wp_generate_uuid4();
-		}
-
 		update_option( $this->install_id_option, $uid, false );
 		return $uid;
 	}
@@ -785,7 +891,7 @@ final class DeactivationFeedback {
 		$domain = (string) preg_replace( '/:\d+$/', '', $domain );
 		$domain = (string) preg_replace( '/^www\./', '', $domain );
 
-		if ( strlen( $domain ) > 255 || 1 !== preg_match( '/^[a-z0-9.-]+\.[a-z]{2,}$/', $domain ) ) {
+		if ( strlen( $domain ) > 255 || 1 !== preg_match( '/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9][a-z0-9-]{0,57}[a-z0-9])$/', $domain ) ) {
 			return '';
 		}
 
@@ -799,12 +905,12 @@ final class DeactivationFeedback {
 	 */
 	private static function reasonLabels(): array {
 		return [
-			'temporary'               => __( 'Temporary deactivation / troubleshooting', 'codeclove-school-management' ),
-			'setup_difficulty'        => __( 'Difficulty setting it up', 'codeclove-school-management' ),
-			'missing_feature'         => __( 'Missing a feature I need', 'codeclove-school-management' ),
-			'language_or_country'     => __( 'Language, country, or curriculum not supported', 'codeclove-school-management' ),
-			'bug_or_conflict'         => __( 'Bug, slow performance, or plugin conflict', 'codeclove-school-management' ),
-			'switching_or_evaluating' => __( 'Just testing or switching to another solution', 'codeclove-school-management' ),
+			'temporary'               => __( 'Temporary deactivation', 'codeclove-school-management' ),
+			'setup_difficulty'        => __( 'Hard to set up', 'codeclove-school-management' ),
+			'missing_feature'         => __( 'Missing a feature', 'codeclove-school-management' ),
+			'language_or_country'     => __( 'Language, country, or curriculum', 'codeclove-school-management' ),
+			'bug_or_conflict'         => __( 'Bug, slow speed, or conflict', 'codeclove-school-management' ),
+			'switching_or_evaluating' => __( 'Just trying or switching tools', 'codeclove-school-management' ),
 			'other'                   => __( 'Other', 'codeclove-school-management' ),
 		];
 	}
@@ -817,26 +923,26 @@ final class DeactivationFeedback {
 	private static function subTopicLabels(): array {
 		return [
 			'school_profile'      => __( 'School profile', 'codeclove-school-management' ),
-			'classes_year'        => __( 'Classes & year', 'codeclove-school-management' ),
+			'classes_year'        => __( 'Classes & school year', 'codeclove-school-management' ),
 			'csv_import'          => __( 'CSV import', 'codeclove-school-management' ),
 			'fees_invoices'       => __( 'Fees & invoices', 'codeclove-school-management' ),
 			'portal_pages'        => __( 'Portal pages', 'codeclove-school-management' ),
 			'roles'               => __( 'Roles & access', 'codeclove-school-management' ),
 			'exams_reports'       => __( 'Exams & reports', 'codeclove-school-management' ),
 			'online_payments'     => __( 'Online payments', 'codeclove-school-management' ),
-			'sms_whatsapp'        => __( 'SMS / WhatsApp', 'codeclove-school-management' ),
+			'sms_whatsapp'        => __( 'SMS & WhatsApp', 'codeclove-school-management' ),
 			'timetable'           => __( 'Timetable', 'codeclove-school-management' ),
-			'transport_hostel'    => __( 'Transport / hostel', 'codeclove-school-management' ),
-			'language_rtl'        => __( 'Language / RTL', 'codeclove-school-management' ),
+			'transport_hostel'    => __( 'Transport & hostel', 'codeclove-school-management' ),
+			'language_rtl'        => __( 'Language & RTL', 'codeclove-school-management' ),
 			'curriculum_grading'  => __( 'Curriculum & grading', 'codeclove-school-management' ),
-			'currency_gateway'    => __( 'Currency / gateway', 'codeclove-school-management' ),
-			'error_broken_ui'     => __( 'Error / broken UI', 'codeclove-school-management' ),
+			'currency_gateway'    => __( 'Currency & gateway', 'codeclove-school-management' ),
+			'error_broken_ui'     => __( 'Error or broken page', 'codeclove-school-management' ),
 			'plugin_conflict'     => __( 'Plugin conflict', 'codeclove-school-management' ),
 			'too_slow'            => __( 'Too slow', 'codeclove-school-management' ),
-			'admissions_portal'   => __( 'Admissions / portal', 'codeclove-school-management' ),
-			'just_testing'        => __( 'Just testing', 'codeclove-school-management' ),
-			'switching_saas'      => __( 'Switching to SaaS', 'codeclove-school-management' ),
-			'switching_wp_plugin' => __( 'Switching WP plugin', 'codeclove-school-management' ),
+			'admissions_portal'   => __( 'Admissions & portal', 'codeclove-school-management' ),
+			'just_testing'        => __( 'Just trying it out', 'codeclove-school-management' ),
+			'switching_saas'      => __( 'Cloud software', 'codeclove-school-management' ),
+			'switching_wp_plugin' => __( 'Another WordPress plugin', 'codeclove-school-management' ),
 		];
 	}
 }
