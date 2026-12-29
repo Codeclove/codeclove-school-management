@@ -31,8 +31,6 @@ final class PortalShortcode {
 	 */
 	public static function register(): void {
 		add_shortcode( 'codeclove_portal', [ __CLASS__, 'render_portal' ] );
-		// Hide WP admin bar for portal-only roles (guardians/students don't need it)
-		add_filter( 'show_admin_bar', [ __CLASS__, 'maybe_hide_admin_bar' ] );
 
 		// Redirect portal login failures back to portal page
 		add_action( 'wp_login_failed', [ __CLASS__, 'handle_login_failed' ] );
@@ -40,7 +38,7 @@ final class PortalShortcode {
 	}
 
 	/**
-	 * Hides the WP admin bar for codeclove_guardian and codeclove_student roles.
+	 * Hides the WP admin bar for student and guardian portal-only accounts.
 	 *
 	 * @param bool $show Current visibility.
 	 * @return bool
@@ -50,8 +48,7 @@ final class PortalShortcode {
 			return $show;
 		}
 		$user = wp_get_current_user();
-		$portal_roles = [ 'codeclove_guardian', 'codeclove_student' ];
-		if ( array_intersect( $portal_roles, (array) $user->roles ) ) {
+		if ( \CodeClove\Core\Plugin::is_portal_only_user( $user ) ) {
 			return false;
 		}
 		return $show;

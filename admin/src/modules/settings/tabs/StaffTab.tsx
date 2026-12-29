@@ -29,16 +29,9 @@ export function StaffTab({ register, control }: StaffTabProps) {
     { value: 'profile_only', label: __( 'Create Directory Record Only', 'codeclove-school-management' ) },
   ], [])
 
-  const staffStatusOptions = useMemo(() => [
-    { value: 'submitted',           label: __( 'Submitted', 'codeclove-school-management' ) },
-    { value: 'under_review',        label: __( 'Under Review', 'codeclove-school-management' ) },
-    { value: 'more_info_needed',    label: __( 'More Info Needed', 'codeclove-school-management' ) },
-    { value: 'interview_scheduled', label: __( 'Interview Scheduled', 'codeclove-school-management' ) },
-    { value: 'offer_sent',          label: __( 'Offer Sent', 'codeclove-school-management' ) },
-    { value: 'accepted',            label: __( 'Accepted', 'codeclove-school-management' ) },
-    { value: 'rejected',            label: __( 'Rejected', 'codeclove-school-management' ) },
-    { value: 'hired',               label: __( 'Hired', 'codeclove-school-management' ) },
-    { value: 'withdrawn',           label: __( 'Withdrawn', 'codeclove-school-management' ) },
+  const defaultStaffStatusOptions = useMemo(() => [
+    { value: 'submitted',    label: __( 'Submitted', 'codeclove-school-management' ) },
+    { value: 'under_review', label: __( 'Under Review', 'codeclove-school-management' ) },
   ], [])
 
   return (
@@ -90,7 +83,7 @@ export function StaffTab({ register, control }: StaffTabProps) {
           label={__( 'Default Status', 'codeclove-school-management' )}
           name="staff_onboarding.default_status"
           register={register}
-          options={staffStatusOptions}
+          options={defaultStaffStatusOptions}
         />
         <FormInput
           label={__( 'Notification Recipients', 'codeclove-school-management' )}

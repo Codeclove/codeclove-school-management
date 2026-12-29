@@ -23,17 +23,10 @@ interface AdmissionsTabProps {
 }
 
 export function AdmissionsTab({ register, control }: AdmissionsTabProps) {
-  const admissionStatusOptions = useMemo(() => [
-    { value: 'inquiry',             label: __( 'Inquiry', 'codeclove-school-management' ) },
-    { value: 'submitted',           label: __( 'Submitted', 'codeclove-school-management' ) },
-    { value: 'under_review',        label: __( 'Under Review', 'codeclove-school-management' ) },
-    { value: 'more_info_needed',    label: __( 'More Info Needed', 'codeclove-school-management' ) },
-    { value: 'interview_scheduled', label: __( 'Interview Scheduled', 'codeclove-school-management' ) },
-    { value: 'accepted',            label: __( 'Accepted', 'codeclove-school-management' ) },
-    { value: 'waitlisted',          label: __( 'Waitlisted', 'codeclove-school-management' ) },
-    { value: 'rejected',            label: __( 'Rejected', 'codeclove-school-management' ) },
-    { value: 'admitted',            label: __( 'Admitted', 'codeclove-school-management' ) },
-    { value: 'withdrawn',           label: __( 'Withdrawn', 'codeclove-school-management' ) },
+  const defaultStatusOptions = useMemo(() => [
+    { value: 'inquiry',      label: __( 'Inquiry', 'codeclove-school-management' ) },
+    { value: 'submitted',    label: __( 'Submitted', 'codeclove-school-management' ) },
+    { value: 'under_review', label: __( 'Under Review', 'codeclove-school-management' ) },
   ], [])
 
   return (
@@ -81,7 +74,7 @@ export function AdmissionsTab({ register, control }: AdmissionsTabProps) {
           label={__( 'Default Status', 'codeclove-school-management' )}
           name="admissions.default_status"
           register={register}
-          options={admissionStatusOptions}
+          options={defaultStatusOptions}
         />
         <FormInput
           label={__( 'Notification Recipients', 'codeclove-school-management' )}

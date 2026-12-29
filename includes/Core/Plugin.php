@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use CodeClove\Api\RestApi;
 use CodeClove\Database\Migrations;
+use CodeClove\Database\Schema;
 use CodeClove\Database\Seeders\RolesSeeder;
 use CodeClove\Modules\Settings\ReviewPromptService;
 use CodeClove\Modules\Settings\SettingsRepository;
@@ -189,7 +190,7 @@ final class Plugin {
 		// Voluntary deactivation feedback survey on plugins.php (Free edition only).
 		$is_pro = defined( 'CODECLOVE_IS_PRO' ) && CODECLOVE_IS_PRO;
 		if ( ! $is_pro ) {
-			\CodeClove\Modules\Settings\DeactivationFeedback::init();
+			\CodeClove\Modules\Settings\DeactivationFeedback::register();
 		}
 	}
 
@@ -659,10 +660,7 @@ final class Plugin {
 			return admin_url( 'admin.php?page=' . $menu_slug );
 		}
 
-		if (
-			$user->has_cap( 'codeclove_guardian' )
-			|| $user->has_cap( 'codeclove_student' )
-		) {
+		if ( self::is_portal_only_user( $user ) ) {
 			$target = ! empty( $request ) ? $request : $redirect_to;
 			if ( ! empty( $target ) && ! str_contains( $target, 'wp-admin' ) && ! str_contains( $target, 'wp-login.php' ) ) {
 				return $target;
@@ -674,19 +672,76 @@ final class Plugin {
 	}
 
 	/**
-	 * Hide admin bar for portal-only roles.
+	 * Determines whether a WordPress user is a student/guardian portal-only account.
+	 *
+	 * Checks custom roles first (zero extra queries for normal/staff/admin users),
+	 * then falls back to active links in the students/guardians tables so accounts
+	 * linked without the custom role (e.g. legacy/seeded rows) stay scoped to the portal.
 	 */
-	public function hide_admin_bar_for_portal_users( bool $show ): bool {
-		if ( current_user_can( 'manage_options' ) ) {
-			return $show;
+	public static function is_portal_only_user( \WP_User $user ): bool {
+		if ( $user->ID <= 0 ) {
+			return false;
 		}
 
+		$roles = (array) $user->roles;
 		if (
-			current_user_can( 'codeclove_guardian' )
-			|| current_user_can( 'codeclove_student' )
+			$user->has_cap( 'manage_options' )
+			|| in_array( 'codeclove_staff', $roles, true )
+			|| $user->has_cap( 'codeclove_staff' )
 		) {
 			return false;
 		}
+
+		if (
+			in_array( 'codeclove_guardian', $roles, true )
+			|| in_array( 'codeclove_student', $roles, true )
+			|| $user->has_cap( 'codeclove_guardian' )
+			|| $user->has_cap( 'codeclove_student' )
+		) {
+			return true;
+		}
+
+		global $wpdb;
+		if ( ! isset( $wpdb ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Fallback lookup for portal users missing custom WP role.
+		$linked_student = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT 1 FROM %i WHERE user_id = %d AND deleted_at IS NULL LIMIT 1',
+				Schema::students(),
+				$user->ID
+			)
+		);
+		if ( $linked_student ) {
+			return true;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Fallback lookup for portal users missing custom WP role.
+		$linked_guardian = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT 1 FROM %i WHERE user_id = %d AND deleted_at IS NULL LIMIT 1',
+				Schema::guardians(),
+				$user->ID
+			)
+		);
+		return (bool) $linked_guardian;
+	}
+
+	/**
+	 * Hide admin bar for portal-only roles.
+	 */
+	public function hide_admin_bar_for_portal_users( bool $show ): bool {
+		if ( ! is_user_logged_in() ) {
+			return $show;
+		}
+
+		$user = wp_get_current_user();
+		if ( self::is_portal_only_user( $user ) ) {
+			return false;
+		}
+
 		return $show;
 	}
 
@@ -698,14 +753,8 @@ final class Plugin {
 			return;
 		}
 
-		if ( current_user_can( 'manage_options' ) ) {
-			return;
-		}
-
-		if (
-			current_user_can( 'codeclove_guardian' )
-			|| current_user_can( 'codeclove_student' )
-		) {
+		$user = wp_get_current_user();
+		if ( self::is_portal_only_user( $user ) ) {
 			$target = function_exists( 'codeclove_get_portal_url' ) ? codeclove_get_portal_url() : home_url( '/student-portal/' );
 			wp_safe_redirect( $target );
 			exit;

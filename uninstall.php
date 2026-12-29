@@ -21,6 +21,18 @@ if ( ! current_user_can( 'activate_plugins' ) ) {
 	return;
 }
 
+// Always remove survey options on uninstall, unconditionally above Pro and delete_data_on_uninstall guards.
+$codeclove_feedback_class = __DIR__ . '/includes/Modules/Settings/DeactivationFeedback.php';
+if ( ! class_exists( '\CodeClove\Modules\Settings\DeactivationFeedback' ) && file_exists( $codeclove_feedback_class ) ) {
+	require_once $codeclove_feedback_class;
+}
+if ( class_exists( '\CodeClove\Modules\Settings\DeactivationFeedback' ) ) {
+	\CodeClove\Modules\Settings\DeactivationFeedback::uninstall(
+		'codeclove_anon_install_id',
+		'codeclove_feedback_snooze_until'
+	);
+}
+
 // If Pro is active or installed, preserve all shared database tables and settings.
 $codeclove_is_pro = false;
 if ( defined( 'CODECLOVE_IS_PRO' ) && CODECLOVE_IS_PRO ) {

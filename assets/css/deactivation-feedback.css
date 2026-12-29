@@ -1,0 +1,271 @@
+/* CodeClove Deactivation Feedback Dialog — Scoped & RTL-safe via logical CSS */
+
+.ccsm-df-dialog {
+	padding: 0;
+	border: 1px solid rgba(15, 23, 42, 0.08);
+	border-radius: 10px;
+	max-inline-size: 500px;
+	inline-size: calc(100% - 32px);
+	background: #ffffff;
+	color: #0f172a;
+	box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.16), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
+}
+
+.ccsm-df-dialog::backdrop {
+	background: rgba(15, 23, 42, 0.5);
+	backdrop-filter: blur(2px);
+}
+
+.ccsm-df-surface {
+	position: relative;
+	padding-block: 22px 20px;
+	padding-inline: 24px;
+	box-sizing: border-box;
+	text-align: start;
+}
+
+.ccsm-df-close {
+	position: absolute;
+	inset-block-start: 16px;
+	inset-inline-end: 16px;
+	inline-size: 28px;
+	block-size: 28px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	border: 0;
+	border-radius: 6px;
+	color: #64748b;
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.ccsm-df-close:hover,
+.ccsm-df-close:focus-visible {
+	background: #f1f5f9;
+	color: #0f172a;
+	outline: 2px solid transparent;
+}
+
+.ccsm-df-header {
+	margin-block-end: 14px;
+	padding-inline-end: 28px;
+}
+
+.ccsm-df-title {
+	margin: 0 0 6px;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: #0f172a;
+}
+
+.ccsm-df-desc {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: #475569;
+}
+
+.ccsm-df-form {
+	margin: 0;
+}
+
+.ccsm-df-reasons {
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.ccsm-df-reason-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-block: 7px;
+	padding-inline: 10px;
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #1e293b;
+	cursor: pointer;
+}
+
+.ccsm-df-reason-label:hover {
+	background: #f8fafc;
+}
+
+.ccsm-df-reason-label input[type="radio"] {
+	margin: 0;
+	accent-color: #2563eb;
+}
+
+.ccsm-df-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-block: 4px 6px;
+	padding-inline-start: 30px;
+}
+
+.ccsm-df-chips[hidden] {
+	display: none;
+}
+
+.ccsm-df-chip {
+	appearance: none;
+	border: 1px solid #cbd5e1;
+	background: #ffffff;
+	color: #334155;
+	border-radius: 999px;
+	padding-block: 3px;
+	padding-inline: 10px;
+	font-size: 12px;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.ccsm-df-chip:hover {
+	border-color: #94a3b8;
+	background: #f8fafc;
+}
+
+.ccsm-df-chip[aria-pressed="true"] {
+	background: #eff6ff;
+	border-color: #2563eb;
+	color: #1d4ed8;
+	font-weight: 500;
+}
+
+.ccsm-df-help {
+	margin-block: 2px 6px;
+	padding-inline-start: 30px;
+	font-size: 12px;
+}
+
+.ccsm-df-help[hidden] {
+	display: none;
+}
+
+.ccsm-df-help a {
+	color: #2563eb;
+	text-decoration: none;
+}
+
+.ccsm-df-help a:hover {
+	text-decoration: underline;
+}
+
+.ccsm-df-snooze {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-block: 4px 6px;
+	padding-inline-start: 30px;
+	font-size: 12.5px;
+	color: #334155;
+	cursor: pointer;
+}
+
+.ccsm-df-snooze[hidden] {
+	display: none;
+}
+
+.ccsm-df-detail-wrap {
+	margin-block-end: 12px;
+}
+
+.ccsm-df-textarea,
+.ccsm-df-input {
+	inline-size: 100%;
+	box-sizing: border-box;
+	padding-block: 7px;
+	padding-inline: 10px;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #0f172a;
+	background: #ffffff;
+}
+
+.ccsm-df-textarea:focus,
+.ccsm-df-input:focus {
+	border-color: #2563eb;
+	box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+	outline: none;
+}
+
+.ccsm-df-contact-wrap {
+	margin-block-end: 12px;
+	padding-block: 8px;
+	padding-inline: 10px;
+	border-radius: 6px;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+}
+
+.ccsm-df-consent-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12.5px;
+	color: #334155;
+	cursor: pointer;
+}
+
+.ccsm-df-contact-fields {
+	margin-block-start: 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.ccsm-df-contact-fields[hidden] {
+	display: none;
+}
+
+.ccsm-df-privacy {
+	margin: 0 0 14px;
+	font-size: 11.5px;
+	line-height: 1.45;
+	color: #64748b;
+}
+
+.ccsm-df-privacy a {
+	color: #475569;
+	text-decoration: underline;
+}
+
+.ccsm-df-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding-block-start: 14px;
+	border-block-start: 1px solid #f1f5f9;
+}
+
+.ccsm-df-cancel {
+	background: transparent;
+	border: 0;
+	padding-block: 4px;
+	padding-inline: 6px;
+	font-size: 13px;
+	color: #64748b;
+	cursor: pointer;
+}
+
+.ccsm-df-cancel:hover {
+	color: #0f172a;
+}
+
+.ccsm-df-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
