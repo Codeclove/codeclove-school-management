@@ -74,8 +74,8 @@ Global search across students, staff, screens, and shortcuts from anywhere in th
 **Dark mode**
 Full independent dark theme for the admin and student portal, separate from the active WordPress theme.
 
-**Zero external tracking**
-No Google Fonts, no external CDNs, no background analytics or telemetry calls. Every asset and all school data stay on your server.
+**Privacy-first by default**
+No Google Fonts, no external CDNs, and no background analytics or telemetry calls. All school data stays on your server. The only outbound connection occurs if an administrator voluntarily submits the deactivation feedback survey.
 
 = Built-in starter presets & dynamic terminology =
 
@@ -238,26 +238,31 @@ Adds built-in page management for portal, admissions, and careers in settings, p
 
 == External Services ==
 
-This plugin makes no background or automatic network requests. The one external connection below is strictly opt-in and triggered only by an explicit administrator action.
+This plugin makes no background or automatic network requests. The one external connection below is strictly voluntary and triggered only when an administrator submits the deactivation survey.
 
 = Deactivation Feedback =
 
-An optional survey is shown when an administrator deactivates the plugin. Submission is voluntary — clicking "Skip & Deactivate" sends nothing.
+An optional survey is shown when an administrator deactivates the plugin on the Plugins screen. Submission is voluntary — clicking "Skip & Deactivate" sends nothing, and selecting "Temporary deactivation" with snooze enabled sends nothing for 7 days.
 
-* **Triggered by:** Administrator choosing to submit the deactivation survey (not by deactivating alone).
-* **Data sent:** Selected reason, optional comment, plugin version, WordPress version, PHP version, site URL, and site locale.
-* **Endpoint:** `https://feedback.codeclove.com/nexora/v1/deactivate`
+* **Triggered by:** Administrator choosing to submit the deactivation survey on a non-local site (not by deactivating alone).
+* **Data sent:** Selected reason, optional sub-topic and comment (max 1,000 characters), plugin/database/WordPress/PHP version, site language, RTL/multisite flag, environment category (staging / disposable free host / production), onboarding status, demo-data flag, coarse student-count bucket, preset code, and a pseudonymous random per-install ID (keyed hash on CodeClove servers). **No site URL, site domain, or email address is sent unless you explicitly check the optional follow-up box.**
+* **Local drop & retention:** Local and development sites are dropped locally before any network request is made. Staging, ignored, and route-anomaly records are purged after 90 days; opt-in email/domain fields are nulled after 180 days; disposable free-host rows after 12 months; aggregate non-PII records after 24 months.
+* **Endpoint:** `https://analytics.codeclove.com/v1/plugins/codeclove-school-management/deactivations`
 * **Provider:** CodeClove
 * **Terms of Service:** https://codeclove.com/terms/
 * **Privacy Policy:** https://codeclove.com/privacy-policy/
 
 == Privacy Policy ==
 
-This plugin does not collect any data by default.
+This plugin does not collect or transmit any data by default.
 
-The voluntary deactivation survey (shown only when an administrator deactivates the plugin) may transmit: the selected reason, optional comment, plugin version, WordPress version, PHP version, site locale, and site URL to CodeClove's feedback server at https://feedback.codeclove.com. Submission is entirely optional — clicking "Skip & Deactivate" sends nothing.
+If an administrator voluntarily submits the deactivation survey (clicking "Skip & Deactivate" sends nothing), CodeClove receives: the selected reason, optional sub-topic and comment, plugin/database/WordPress/PHP version, site language, RTL/multisite flag, coarse environment category, onboarding status, demo-data flag, coarse student-count bucket, preset code, and a pseudonymous random per-install ID (keyed hash, not stored as raw UUID). No site URL, domain, or email address is transmitted unless the administrator explicitly checks the optional follow-up consent box.
 
-For full details see: https://codeclove.com/privacy-policy/
+Retention: opt-in email/domain fields are wiped after 180 days; staging and ignored rows after 90 days; disposable free-host rows after 12 months; aggregate non-PII rows after 24 months. Because raw install UUIDs are not stored (only keyed hashes, GDPR Art. 11), erasure requests match opt-in email/domain or a caller-provided install ID / hash.
+
+Endpoint: https://analytics.codeclove.com/v1/plugins/codeclove-school-management/deactivations
+
+For full details and deletion requests (DSAR), see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
 
