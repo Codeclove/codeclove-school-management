@@ -89,3 +89,44 @@ jobs:
           SLUG: codeclove-school-management
           SVN_USERNAME: ${{ secrets.WPORG_USERNAME || secrets.SVN_USERNAME || 'codeclove' }}
           SVN_PASSWORD: ${{ secrets.WPORG_PASSWORD || secrets.SVN_PASSWORD }}
+
+      - name: Record release in CodeClove Analytics
+        if: success()
+        env:
+          RELEASE_WEBHOOK_SECRET: ${{ secrets.RELEASE_WEBHOOK_SECRET }}
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          if [ -z "$RELEASE_WEBHOOK_SECRET" ]; then
+            echo "::warning::RELEASE_WEBHOOK_SECRET is not set on this repository; skipping release marker for ${RELEASE_VERSION}."
+            exit 0
+          fi
+          node --input-type=module <<'EOF'
+          import { createHmac } from 'node:crypto';
+
+          const secret = process.env.RELEASE_WEBHOOK_SECRET ?? '';
+          const version = (process.env.RELEASE_VERSION ?? '').trim();
+          const body = JSON.stringify({
+            product_type: 'plugins',
+            product_slug: 'codeclove-school-management',
+            version,
+            released_at: new Date().toISOString(),
+          });
+          const ts = String(Math.floor(Date.now() / 1000));
+          const sig = createHmac('sha256', secret).update(`release.${ts}.${body}`).digest('hex');
+
+          const res = await fetch('https://analytics.codeclove.com/v1/releases', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Release-Timestamp': ts,
+              'X-Release-Signature': sig,
+            },
+            body,
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`Release marker failed (${res.status}): ${text}`);
+          }
+          console.log(`Recorded release ${version} in CodeClove Analytics (${res.status}).`);
+          EOF
