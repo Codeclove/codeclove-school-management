@@ -1,0 +1,21 @@
+name: Update WordPress.org Assets
+
+on:
+  workflow_dispatch:
+
+jobs:
+  update-assets:
+    name: Sync .wordpress-org assets to SVN
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Update WordPress.org Assets
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SLUG: codeclove-school-management
+          ASSETS_DIR: .wordpress-org
+          IGNORE_OTHER_FILES: true
+          SVN_USERNAME: ${{ secrets.WPORG_USERNAME || secrets.SVN_USERNAME || 'codeclove' }}
+          SVN_PASSWORD: ${{ secrets.WPORG_PASSWORD || secrets.SVN_PASSWORD }}
