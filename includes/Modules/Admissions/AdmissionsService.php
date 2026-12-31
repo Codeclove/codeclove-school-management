@@ -720,10 +720,14 @@ final class AdmissionsService {
 			$linked_guardian_id = $guardian_id ? $guardian_id : ( ! empty( $primary_guardians[0]['id'] ) ? (int) $primary_guardians[0]['id'] : null );
 
 			// 3. Create active academic session placement/enrollment record (Class & Section)
-			$total_enrolled = $students_service->db_count_students( [
+			$count_args = [
 				'academic_session_id' => $session_id,
 				'academic_unit_id'    => $unit_id,
-			] );
+			];
+			if ( ! empty( $group_id ) ) {
+				$count_args['academic_group_id'] = (int) $group_id;
+			}
+			$total_enrolled = $students_service->db_count_students( $count_args );
 			$roll_number = ( ! is_wp_error( $r = IdentifierService::generate( 'roll_number', [
 				'academic_session_id' => $session_id,
 				'academic_unit_id'    => $unit_id,

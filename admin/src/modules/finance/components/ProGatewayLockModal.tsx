@@ -170,7 +170,7 @@ export function ProGatewayLockModal({ isOpen, open, onClose }: ProGatewayLockMod
           className="w-full sm:w-auto gap-1.5 shadow-xs"
         >
           <Sparkles size={14} />
-          <span>{__('Upgrade to CodeClove Pro', 'codeclove-school-management')}</span>
+          <span>{__('Upgrade to CodeClove School Management Pro', 'codeclove-school-management')}</span>
         </Button>
       </ModalFooter>
     </Modal>

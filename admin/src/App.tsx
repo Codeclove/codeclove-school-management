@@ -346,7 +346,7 @@ function ComingSoon({
           <p className="text-base font-semibold text-text">{module}</p>
           {proOnly ? (
             <p className="text-sm text-text-muted leading-relaxed">
-              {__( 'This feature is available in CodeClove Pro.', 'codeclove-school-management' )}
+              {__( 'This feature is available in CodeClove School Management Pro.', 'codeclove-school-management' )}
             </p>
           ) : (
             <p className="text-sm text-text-muted leading-relaxed">

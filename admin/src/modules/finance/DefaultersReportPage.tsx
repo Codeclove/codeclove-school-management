@@ -342,7 +342,7 @@ export default function DefaultersReportPage() {
                 className="w-full sm:w-auto gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold shadow-md"
               >
                 <Sparkles className="w-4 h-4 text-amber-100" />
-                <span>{__('Upgrade to CodeClove Pro', 'codeclove-school-management')}</span>
+                <span>{__('Upgrade to CodeClove School Management Pro', 'codeclove-school-management')}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
               <Button

@@ -263,7 +263,7 @@ export function UnifiedCheckoutModal({
                           'codeclove-school-management'
                         )
                       : __(
-                          'Online payment gateways are available in CodeClove Pro.',
+                          'Online payment gateways are available in CodeClove School Management Pro.',
                           'codeclove-school-management'
                         )}
                   </p>

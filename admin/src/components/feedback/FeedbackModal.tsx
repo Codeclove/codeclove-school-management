@@ -133,7 +133,7 @@ export function FeedbackModal() {
   const { isOpen, options, closeFeedback } = useFeedbackModal()
    const isPro = window.CodeCloveConfig?.isPro ?? false
   const isPaid = window.CodeCloveConfig?.isPaid ?? false
-   const proUrl = window.CodeCloveConfig?.proUrl || 'https://codeclove.com/?utm_source=wp_plugin&utm_medium=feedback_modal&utm_campaign=upgrade'
+   const proUrl = window.CodeCloveConfig?.proUrl || 'https://codeclove.com/plugins/codeclove-school-management-pro/?utm_source=wp_plugin&utm_medium=feedback_modal&utm_campaign=upgrade'
   const toast = useToast()
 
   const [activeTab, setActiveTab] = useState<'bug' | 'feedback'>(options.type || 'bug')
@@ -548,7 +548,7 @@ export function FeedbackModal() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-bold text-text">
-                      {__( 'Upgrade to CodeClove Pro', 'codeclove-school-management' )}
+                      {__( 'Upgrade to CodeClove School Management Pro', 'codeclove-school-management' )}
                     </h4>
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand/15 text-brand border border-brand/25">
                       PRO

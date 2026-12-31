@@ -131,10 +131,14 @@ final class StudentsService {
 			$this->save_student_parents( $student_id, $validated );
 
 			// 3. Create active academic session placement/enrollment record
-			$total_enrolled = $this->db_count_students( [
+			$count_args = [
 				'academic_session_id' => $validated['academic_session_id'],
 				'academic_unit_id'    => $validated['academic_unit_id'],
-			] );
+			];
+			if ( ! empty( $validated['academic_group_id'] ) ) {
+				$count_args['academic_group_id'] = (int) $validated['academic_group_id'];
+			}
+			$total_enrolled = $this->db_count_students( $count_args );
 			$roll_number = ! empty( $validated['roll_number'] )
 				? $validated['roll_number']
 				: ( ( ! is_wp_error( $r = IdentifierService::generate( 'roll_number', [
@@ -1644,9 +1648,9 @@ final class StudentsService {
 		}
 
 		if ( isset( $args['search'] ) && '' !== $args['search'] ) {
-			$where_clauses[] = '(s.first_name LIKE %s OR s.last_name LIKE %s OR s.student_number LIKE %s OR se.roll_number LIKE %s OR g.first_name LIKE %s OR g.last_name LIKE %s)';
+			$where_clauses[] = '(s.first_name LIKE %s OR s.last_name LIKE %s OR s.student_number LIKE %s OR s.admission_number LIKE %s OR se.roll_number LIKE %s OR g.first_name LIKE %s OR g.last_name LIKE %s)';
 			$like            = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			for ( $i = 0; $i < 6; $i++ ) {
+			for ( $i = 0; $i < 7; $i++ ) {
 				$extra_binds[] = $like;
 			}
 		}
@@ -2587,7 +2591,7 @@ final class StudentsService {
 	/**
 	 * Normalizes incoming date string to MySQL YYYY-MM-DD format.
 	 */
-	private function normalize_date( string $date ): string {
+	private function normalize_date( string $date, ?string $preset = null ): string {
 		$date = trim( $date );
 		if ( empty( $date ) ) {
 			return '';
@@ -2599,6 +2603,19 @@ final class StudentsService {
 			$part1 = (int) $m[1];
 			$part2 = (int) $m[2];
 			$year  = (int) $m[3];
+			if ( $part2 > 12 && $part1 <= 12 ) {
+				return sprintf( '%04d-%02d-%02d', $year, $part1, $part2 );
+			}
+			if ( $part1 > 12 && $part2 <= 12 ) {
+				return sprintf( '%04d-%02d-%02d', $year, $part2, $part1 );
+			}
+			if ( null === $preset ) {
+				$settings = get_option( 'codeclove_settings', [] );
+				$preset   = is_array( $settings ) ? (string) ( $settings['education_system']['preset'] ?? '' ) : '';
+			}
+			if ( 'US' === strtoupper( $preset ) ) {
+				return sprintf( '%04d-%02d-%02d', $year, $part1, $part2 );
+			}
 			return sprintf( '%04d-%02d-%02d', $year, $part2, $part1 );
 		}
 		$ts = strtotime( $date );

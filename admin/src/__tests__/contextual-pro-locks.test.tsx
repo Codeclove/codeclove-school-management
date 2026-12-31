@@ -225,7 +225,7 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
       expect(html).toContain('Integrated SMS &amp; WhatsApp payment reminders')
 
       // 5. Action CTA buttons
-      expect(html).toContain('Upgrade to CodeClove Pro')
+      expect(html).toContain('Upgrade to CodeClove School Management Pro')
       expect(html).toContain('View Invoices')
     })
 
@@ -316,7 +316,7 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
       expect(html).toContain('Zero Manual Entry')
       expect(html).toContain('Automatic Marking')
       expect(html).toContain('Instant Receipts')
-      expect(html).toContain('Upgrade to CodeClove Pro')
+      expect(html).toContain('Upgrade to CodeClove School Management Pro')
     })
   })
 

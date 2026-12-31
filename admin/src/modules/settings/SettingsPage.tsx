@@ -538,7 +538,7 @@ export default function SettingsPage() {
                   {__( 'Pro Feature', 'codeclove-school-management' )}
                 </p>
                 <p className="text-sm text-text-muted leading-relaxed">
-                  {__( 'This settings tab is available in CodeClove Pro. Upgrade to configure payment gateways, SMS alerts, WhatsApp notifications, and activity logs.', 'codeclove-school-management' )}
+                  {__( 'This settings tab is available in CodeClove School Management Pro. Upgrade to configure payment gateways, SMS alerts, WhatsApp notifications, and activity logs.', 'codeclove-school-management' )}
                 </p>
               </div>
               <a

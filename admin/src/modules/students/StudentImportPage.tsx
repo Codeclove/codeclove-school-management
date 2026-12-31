@@ -251,17 +251,17 @@ export default function StudentImportPage() {
 
       {/* STEP 1: UPLOAD & PLACEMENT */}
       {step === 'upload' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <Card className="md:col-span-2">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <Card className="lg:col-span-2">
             <CardHeader>
               <div>
                 <h3 className="font-semibold text-sm text-text">{__( 'Target Placement & File Upload', 'codeclove-school-management' )}</h3>
-                <p className="text-xs text-text-subtle mt-0.5">{__( 'Select academic target parameters and upload directory `.csv` file.', 'codeclove-school-management' )}</p>
+                <p className="text-xs text-text-subtle mt-0.5">{__( 'Select academic target parameters and upload directory .csv file.', 'codeclove-school-management' )}</p>
               </div>
             </CardHeader>
             <CardContent className="space-y-5 pt-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-bg-surface p-3.5 rounded-lg border border-border">
-                <FormField label={__( 'Academic Session', 'codeclove-school-management' )} required>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-bg-surface p-3.5 rounded-lg border border-border">
+                <FormField label={__( 'Academic Session', 'codeclove-school-management' )} required className="sm:col-span-2">
                   <Select
                     value={sessionId}
                     onValueChange={(val) => {
@@ -307,7 +307,7 @@ export default function StudentImportPage() {
                   {__( 'Upload Directory CSV File', 'codeclove-school-management' )}
                 </h4>
                 <p className="text-xs text-text-subtle mb-4 max-w-xs mx-auto">
-                  {__( 'Select `.csv` containing student directory records', 'codeclove-school-management' )}
+                  {__( 'Select .csv containing student directory records', 'codeclove-school-management' )}
                 </p>
                 <input
                   type="file"

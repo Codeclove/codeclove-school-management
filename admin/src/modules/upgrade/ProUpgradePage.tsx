@@ -111,7 +111,7 @@ const TOTAL_COMPARISON_FEATURES = COMPARISON_GROUPS.reduce((sum, group) => sum +
 export default function ProUpgradePage() {
   const [searchParams] = useSearchParams()
   const highlightedFeature = searchParams.get('feature') || ''
-  const proUrl = window.CodeCloveConfig?.proUrl || 'https://codeclove.com/?utm_source=wp_plugin&utm_medium=pro_page&utm_campaign=upgrade'
+  const proUrl = window.CodeCloveConfig?.proUrl || 'https://codeclove.com/plugins/codeclove-school-management-pro/?utm_source=wp_plugin&utm_medium=pro_page&utm_campaign=upgrade'
 
   useEffect(() => {
     if (highlightedFeature) {

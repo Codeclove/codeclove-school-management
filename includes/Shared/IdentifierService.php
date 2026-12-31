@@ -62,6 +62,10 @@ final class IdentifierService {
 
 			// Check if scoped roll number generation is requested or configured.
 			$scope_mode = $context['scope'] ?? ( $config['scope'] ?? 'global' );
+			$group_id   = isset( $context['academic_group_id'] ) ? (int) $context['academic_group_id'] : ( isset( $context['group_id'] ) ? (int) $context['group_id'] : null );
+			if ( 'roll_number' === $type && ! empty( $group_id ) && ! isset( $context['scope'] ) && 'global' === $scope_mode ) {
+				$scope_mode = 'section';
+			}
 			$is_scoped  = ( 'roll_number' === $type ) && (
 				! empty( $context['scoped'] ) ||
 				in_array( $scope_mode, [ 'class', 'section', 'unit', 'group' ], true )
@@ -70,7 +74,6 @@ final class IdentifierService {
 			if ( $is_scoped ) {
 				$session_id        = (int) ( $context['academic_session_id'] ?? $context['session_id'] ?? 0 );
 				$unit_id           = (int) ( $context['academic_unit_id'] ?? $context['unit_id'] ?? 0 );
-				$group_id          = isset( $context['academic_group_id'] ) ? (int) $context['academic_group_id'] : ( isset( $context['group_id'] ) ? (int) $context['group_id'] : null );
 				$enrollments_table = Schema::enrollments();
 
 				$where        = [ "status != 'deleted'" ];

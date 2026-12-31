@@ -205,7 +205,7 @@ export default function StaffImportPage() {
             <CardHeader>
               <div>
                 <h3 className="font-semibold text-sm text-text">{__( 'Default Role & File Selection', 'codeclove-school-management' )}</h3>
-                <p className="text-xs text-text-subtle mt-0.5">{__( 'Optionally select a default system role and upload directory `.csv` file.', 'codeclove-school-management' )}</p>
+                <p className="text-xs text-text-subtle mt-0.5">{__( 'Optionally select a default system role and upload directory .csv file.', 'codeclove-school-management' )}</p>
               </div>
             </CardHeader>
             <CardContent className="space-y-5 pt-4">
@@ -226,7 +226,7 @@ export default function StaffImportPage() {
                   {__( 'Upload Staff Directory CSV', 'codeclove-school-management' )}
                 </h4>
                 <p className="text-xs text-text-subtle mb-4 max-w-xs mx-auto">
-                  {__( 'Select `.csv` containing staff directory records', 'codeclove-school-management' )}
+                  {__( 'Select .csv containing staff directory records', 'codeclove-school-management' )}
                 </p>
                 <input
                   type="file"

@@ -157,7 +157,7 @@ export function StudentIdCard({
                   className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-300/60 shadow-2xs flex items-center justify-center text-2xs font-black text-slate-950 shrink-0"
                   style={{ width: '24px', height: '24px', minWidth: '24px', maxWidth: '24px', minHeight: '24px', maxHeight: '24px', borderRadius: '9999px', backgroundColor: '#f59e0b', color: '#020617', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}
                 >
-                  {schoolName[0] || 'N'}
+                  {schoolName[0] || 'S'}
                 </div>
               )}
             </div>
@@ -277,11 +277,11 @@ export function StudentIdCard({
                 {student.admission_number || student.student_number}
               </span>
             </div>
-            <div className="flex justify-between items-center border-b border-slate-200/70 pb-0.5" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '2px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="text-[7px] font-bold uppercase tracking-wider text-slate-400" style={{ fontSize: '7px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#94a3b8' }}>
+            <div className="flex justify-between items-start gap-2 border-b border-slate-200/70 pb-0.5" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: '2px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+              <span className="text-[7px] font-bold uppercase tracking-wider text-slate-400 shrink-0" style={{ fontSize: '7px', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#94a3b8', flexShrink: 0 }}>
                 {unitLabel} & {groupLabel}
               </span>
-              <span className="font-bold text-slate-900 truncate max-w-[130px]" style={{ fontSize: '8.5px', fontWeight: 700, color: '#0f172a', maxWidth: '130px' }}>
+              <span className="font-bold text-slate-900 text-right leading-tight break-words flex-1 min-w-0" style={{ fontSize: '8.5px', fontWeight: 700, color: '#0f172a', textAlign: 'right', lineHeight: '1.2', wordBreak: 'break-word' }}>
                 {[unitName, groupName].filter(Boolean).join(' — ') || '—'}
               </span>
             </div>
@@ -386,7 +386,7 @@ export function StudentIdCard({
                     className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-300/60 shadow-2xs flex items-center justify-center text-2xs font-black text-slate-950 shrink-0"
                     style={{ width: '24px', height: '24px', minWidth: '24px', maxWidth: '24px', minHeight: '24px', maxHeight: '24px', borderRadius: '9999px', backgroundColor: '#f59e0b', color: '#020617', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}
                   >
-                    {schoolName[0] || 'N'}
+                    {schoolName[0] || 'S'}
                   </div>
                 )}
               </div>

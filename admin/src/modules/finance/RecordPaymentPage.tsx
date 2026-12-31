@@ -350,7 +350,7 @@ export default function RecordPaymentPage() {
                     <QrCode className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
                       {__(
-                        'Want automated UPI collection? In CodeClove Pro, parents scan dynamic UPI QR codes and payments reconcile automatically without manual receipt entry.',
+                        'Want automated UPI collection? In CodeClove School Management Pro, parents scan dynamic UPI QR codes and payments reconcile automatically without manual receipt entry.',
                         'codeclove-school-management'
                       )}{' '}
                       <Link

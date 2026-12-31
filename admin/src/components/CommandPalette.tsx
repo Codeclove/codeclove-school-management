@@ -137,7 +137,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
     const rawItems: SearchItem[] = [
       ...(!isPro ? [{
         id: 'pro-upgrade',
-        title: __('Upgrade to CodeClove Pro', 'codeclove-school-management'),
+        title: __('Upgrade to CodeClove School Management Pro', 'codeclove-school-management'),
         subtitle: __('Unlock Timetable Matrix, SMS Alerts, Overdue Fees Report, and Student Promotion', 'codeclove-school-management'),
         category: 'Navigation' as const,
         to: '/pro-upgrade',
