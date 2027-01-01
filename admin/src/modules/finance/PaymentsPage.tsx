@@ -4,7 +4,7 @@ import {
   RotateCcw,
   Printer,
   SlidersHorizontal,
-  QrCode,
+  CreditCard,
   Sparkles,
   Plus,
   CheckCircle2,
@@ -392,18 +392,18 @@ export default function PaymentsPage() {
         <div className="rounded-xl border border-brand/20 bg-gradient-to-r from-brand-dim/50 via-bg-elevated to-brand-dim/20 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
           <div className="flex items-start gap-3.5">
             <div className="p-2.5 rounded-xl bg-brand/10 border border-brand/20 text-brand shrink-0">
-              <QrCode className="w-5 h-5" />
+              <CreditCard className="w-5 h-5" />
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-semibold text-text flex items-center gap-2">
-                <span>{__('Automate UPI & Card Collections', 'codeclove-school-management')}</span>
+                <span>{__('Automate Online Fee Collections', 'codeclove-school-management')}</span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
                   PRO
                 </span>
               </h3>
               <p className="text-xs text-text-muted leading-relaxed max-w-2xl">
                 {__(
-                  'Connect Razorpay for instant UPI, QR Code, and NetBanking payments, or Stripe for cards and digital wallets. Payments settle directly into your account and balance invoices automatically.',
+                  'Connect Stripe, PayPal, or Razorpay for hosted online fee checkouts with automatic webhook reconciliation. Offline cash, cheque, bank transfer, and UPI/QR receipt tracking stay available.',
                   'codeclove-school-management'
                 )}
               </p>

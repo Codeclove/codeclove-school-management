@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { GatewayClientConfig, GatewaysConfigResponse, CheckoutSessionParams } from '../api/gateways'
-import type { PaymentGatewaysSettings, PayPalGatewaySettings, StripeGatewaySettings } from '../api/settings'
+import type { PaymentGatewaysSettings, PayPalGatewaySettings, RazorpayGatewaySettings, StripeGatewaySettings } from '../api/settings'
 
 describe('Payment Gateways Integration & Config', () => {
   describe('Gateways Config Resolution', () => {
@@ -21,11 +21,18 @@ describe('Payment Gateways Integration & Config', () => {
             test_mode: true,
             client_id: 'client_sandbox_abc456',
           },
+          razorpay: {
+            id: 'razorpay',
+            name: 'Razorpay',
+            enabled: true,
+            test_mode: true,
+            key_id: 'rzp_test_abc789',
+          },
         },
       }
 
       const activeList = Object.values(config.gateways).filter((g) => g.enabled)
-      expect(activeList).toHaveLength(2)
+      expect(activeList).toHaveLength(3)
 
       const stripeCfg = config.gateways['stripe']
       expect(stripeCfg?.publishable_key).toBe('pk_live_example123')
@@ -34,13 +41,17 @@ describe('Payment Gateways Integration & Config', () => {
       const paypalCfg = config.gateways['paypal']
       expect(paypalCfg?.client_id).toBe('client_sandbox_abc456')
       expect(paypalCfg?.test_mode).toBe(true)
+
+      const razorpayCfg = config.gateways['razorpay']
+      expect(razorpayCfg?.key_id).toBe('rzp_test_abc789')
+      expect(razorpayCfg?.test_mode).toBe(true)
     })
 
     it('determines the default selected gateway based on active availability', () => {
       function resolveDefaultGateway(
         gateways: Record<string, GatewayClientConfig>,
-        preferred?: 'stripe' | 'paypal'
-      ): 'stripe' | 'paypal' {
+        preferred?: 'stripe' | 'paypal' | 'razorpay'
+      ): 'stripe' | 'paypal' | 'razorpay' {
         if (preferred && gateways[preferred]?.enabled) {
           return preferred
         }
@@ -50,8 +61,18 @@ describe('Payment Gateways Integration & Config', () => {
         if (gateways['paypal']?.enabled) {
           return 'paypal'
         }
+        if (gateways['razorpay']?.enabled) {
+          return 'razorpay'
+        }
         return 'stripe'
       }
+
+      const onlyRazorpay: Record<string, GatewayClientConfig> = {
+        stripe: { id: 'stripe', name: 'Stripe', enabled: false, test_mode: true },
+        paypal: { id: 'paypal', name: 'PayPal', enabled: false, test_mode: true },
+        razorpay: { id: 'razorpay', name: 'Razorpay', enabled: true, test_mode: true, key_id: 'rzp_test_1' },
+      }
+      expect(resolveDefaultGateway(onlyRazorpay)).toBe('razorpay')
 
       const onlyPaypal: Record<string, GatewayClientConfig> = {
         stripe: { id: 'stripe', name: 'Stripe', enabled: false, test_mode: true },
@@ -69,7 +90,7 @@ describe('Payment Gateways Integration & Config', () => {
   })
 
   describe('Webhook Endpoint URL Formatting', () => {
-    it('generates correct webhook URL for Stripe and PayPal', () => {
+    it('generates correct webhook URL for Stripe, PayPal, and Razorpay', () => {
       const restUrl = 'https://school.test/wp-json/codeclove/v1/'
       const base = restUrl.replace(/\/+$/, '')
       expect(`${base}/finance/gateways/webhook/stripe`).toBe(
@@ -77,6 +98,9 @@ describe('Payment Gateways Integration & Config', () => {
       )
       expect(`${base}/finance/gateways/webhook/paypal`).toBe(
         'https://school.test/wp-json/codeclove/v1/finance/gateways/webhook/paypal'
+      )
+      expect(`${base}/finance/gateways/webhook/razorpay`).toBe(
+        'https://school.test/wp-json/codeclove/v1/finance/gateways/webhook/razorpay'
       )
     })
 
@@ -152,15 +176,27 @@ describe('Payment Gateways Integration & Config', () => {
         webhook_id: 'wh_id_123',
       }
 
+      const razorpaySettings: RazorpayGatewaySettings = {
+        enabled: true,
+        test_mode: true,
+        key_id: 'rzp_test_key_123',
+        key_secret: 'rzp_secret_123',
+        webhook_secret: 'rzp_whsec_123',
+      }
+
       const settings: PaymentGatewaysSettings = {
         stripe: stripeSettings,
         paypal: paypalSettings,
+        razorpay: razorpaySettings,
       }
 
       expect(settings.stripe.enabled).toBe(true)
       expect(settings.paypal?.enabled).toBe(true)
       expect(settings.paypal?.client_id).toBe('client_id_live')
       expect(settings.paypal?.webhook_id).toBe('wh_id_123')
+      expect(settings.razorpay?.enabled).toBe(true)
+      expect(settings.razorpay?.key_id).toBe('rzp_test_key_123')
+      expect(settings.razorpay?.webhook_secret).toBe('rzp_whsec_123')
     })
   })
 

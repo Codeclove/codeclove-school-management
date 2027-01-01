@@ -4,7 +4,7 @@ Tags: school management, student management, attendance, student portal, fees
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,7 +119,7 @@ Embed public-facing features on any WordPress page (or auto-create and link them
 * Examinations & report cards — exam schedules, marks entry, grading scales, admit cards, and tabulation ledgers
 * Certificates & public QR verification — visual certificate studio, batch issuance, and server-side PDF downloads
 * Timetable & substitution manager — weekly schedules, clash detection, auto-fill, fatigue guard, and daily teacher substitutions
-* Online payments — Stripe and PayPal fee collection
+* Online payments — Stripe, PayPal, and Razorpay Payment Links fee collection
 * SMS, WhatsApp & in-app alerts — Twilio, MSG91, Vonage, Fast2SMS, and Meta WhatsApp Cloud API
 * 1-click session rollover & batch student promotion
 * Activity & audit log — track administrative and staff changes
@@ -224,6 +224,9 @@ All bundled libraries are open-source and GPL-compatible.
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+Recommended update: clearer upgrade and refund policy wording, smarter Day 7 review prompts requiring real usage, standardized staff ID card fallback, and date-format/bulk-import fixes.
+
 = 1.2.0 =
 Recommended upgrade from 1.1.x: updated plugin name, cleaner optional deactivation feedback dialog, and the 1.1.8 admission security fixes.
 
@@ -268,6 +271,12 @@ Endpoint: https://analytics.codeclove.com/v1/plugins/codeclove-school-management
 For full details and deletion requests (DSAR), see: https://codeclove.com/privacy-policy/
 
 == Changelog ==
+
+= 1.2.1 =
+* Improved: Upgrade & Policy Clarity: Qualified the mobile companion app as coming soon and clarified the 14-day technical-issue refund policy.
+* Improved: Smarter Review Prompts: Day-7 review prompts now appear only after real school setup or student activity begins.
+* Improved: Branding & CSV Polish: Standardized Pro labels, removed backtick artifacts in CSV exports, and aligned staff ID card fallbacks.
+* Fixed: Student Bulk Import: Fixed regional date-of-birth parsing and student profile display issues during spreadsheet imports.
 
 = 1.2.0 =
 * Improved: Standardized plugin name across WordPress.

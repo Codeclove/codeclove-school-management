@@ -730,15 +730,15 @@ export default function StudentProfilePage() {
           </div>
         </div>
 
-        {/* Integrated Executive Vitals Strip (Single monolithic container, divide-x) */}
-        <div className="border-t border-border bg-bg-surface/50 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+        {/* Integrated Executive Vitals Strip (Single monolithic container) */}
+        <div className="border-t border-border bg-bg-surface/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {/* Metric 1: Attendance Standing */}
-          <div className="p-4 sm:px-6 sm:py-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-text-subtle">
+          <div className="p-4 sm:px-6 sm:py-4 space-y-1 min-w-0 border-b lg:border-b-0 lg:border-e border-border">
+            <div className="flex items-center justify-between gap-2 text-xs text-text-subtle">
               <span className="font-medium">{__( 'Attendance Standing', 'codeclove-school-management' )}</span>
-              <BookOpen className="w-3.5 h-3.5 opacity-70" />
+              <BookOpen className="w-3.5 h-3.5 opacity-70 shrink-0" />
             </div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
               <span className={cn(
                 'text-xl font-bold font-mono tabular-nums leading-tight',
                 attendanceStats.total === 0
@@ -760,12 +760,12 @@ export default function StudentProfilePage() {
           </div>
 
           {/* Metric 2: Financial Clearance */}
-          <div className="p-4 sm:px-6 sm:py-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-text-subtle">
+          <div className="p-4 sm:px-6 sm:py-4 space-y-1 min-w-0 border-b sm:border-s lg:border-b-0 lg:border-s-0 lg:border-e border-border">
+            <div className="flex items-center justify-between gap-2 text-xs text-text-subtle">
               <span className="font-medium">{__( 'Financial Clearance', 'codeclove-school-management' )}</span>
-              <Coins className="w-3.5 h-3.5 opacity-70" />
+              <Coins className="w-3.5 h-3.5 opacity-70 shrink-0" />
             </div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
               <span className={cn(
                 'text-xl font-bold font-mono tabular-nums leading-tight',
                 outstandingBalance > 0 ? 'text-danger' : 'text-success'
@@ -781,28 +781,32 @@ export default function StudentProfilePage() {
           </div>
 
           {/* Metric 3: Academic Curriculum */}
-          <div className="p-4 sm:px-6 sm:py-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-text-subtle">
+          <div className="p-4 sm:px-6 sm:py-4 space-y-1 min-w-0 border-b sm:border-b-0 lg:border-e border-border">
+            <div className="flex items-center justify-between gap-2 text-xs text-text-subtle">
               <span className="font-medium">{__( 'Academic Placement', 'codeclove-school-management' )}</span>
-              <BookOpen className="w-3.5 h-3.5 opacity-70" />
+              <BookOpen className="w-3.5 h-3.5 opacity-70 shrink-0" />
             </div>
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
               <span className="text-xl font-bold font-mono tabular-nums text-text leading-tight">
                 {studentSubjects.length > 0
                   ? sprintf( __( '%d Subjects', 'codeclove-school-management' ), studentSubjects.length )
                   : (currentUnitName || __( 'Enrolled', 'codeclove-school-management' ))}
               </span>
-              <span className="text-2xs text-text-muted truncate">
-                {currentClassSection}
-              </span>
+              {(studentSubjects.length > 0 || !currentUnitName || currentGroupName) && (
+                <span className="text-2xs text-text-muted truncate">
+                  {studentSubjects.length > 0 || !currentUnitName
+                    ? currentClassSection
+                    : currentGroupName}
+                </span>
+              )}
             </div>
           </div>
 
           {/* Metric 4: Primary Contact */}
-          <div className="p-4 sm:px-6 sm:py-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-text-subtle">
+          <div className="p-4 sm:px-6 sm:py-4 space-y-1 min-w-0 sm:border-s lg:border-s-0 border-border">
+            <div className="flex items-center justify-between gap-2 text-xs text-text-subtle">
               <span className="font-medium">{__( 'Primary Contact', 'codeclove-school-management' )}</span>
-              <PhoneCall className="w-3.5 h-3.5 opacity-70" />
+              <PhoneCall className="w-3.5 h-3.5 opacity-70 shrink-0" />
             </div>
             {primaryGuardianContact ? (
               <div className="space-y-0.5">

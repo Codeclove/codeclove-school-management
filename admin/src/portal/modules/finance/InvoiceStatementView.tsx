@@ -63,6 +63,11 @@ function getPaymentMethodInfo(method: string): { label: string; icon: React.FC<{
         label: __( 'PayPal', 'codeclove-school-management' ),
         icon: Wallet,
       }
+    case 'razorpay':
+      return {
+        label: __( 'Razorpay', 'codeclove-school-management' ),
+        icon: Wallet,
+      }
     case 'bank_transfer':
     case 'bank':
       return {

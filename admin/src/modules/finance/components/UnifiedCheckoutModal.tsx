@@ -2,7 +2,7 @@
  * Unified Payment Checkout Modal Component.
  *
  * Provides a unified modal to initiate payment checkout sessions for an invoice
- * supporting multiple payment gateways (Stripe and PayPal).
+ * supporting multiple payment gateways (Stripe, PayPal, and Razorpay).
  */
 import { useState, useEffect } from 'react'
 import {
@@ -33,7 +33,7 @@ export interface UnifiedCheckoutModalProps {
     student_name?: string
     guardian_email?: string
   }
-  defaultGateway?: 'stripe' | 'paypal'
+  defaultGateway?: 'stripe' | 'paypal' | 'razorpay'
   onPaymentSuccess?: () => void
 }
 
@@ -54,7 +54,7 @@ export function UnifiedCheckoutModal({
   const [amountMinor, setAmountMinor] = useState<number>(invoice.balance_minor)
   const [payerEmail, setPayerEmail] = useState<string>(invoice.guardian_email || '')
   const [sessionUrl, setSessionUrl] = useState<string | null>(null)
-  const [selectedGateway, setSelectedGateway] = useState<'stripe' | 'paypal'>('stripe')
+  const [selectedGateway, setSelectedGateway] = useState<'stripe' | 'paypal' | 'razorpay'>('stripe')
 
   // Get active gateways list
   const activeGateways = configData?.gateways
@@ -63,6 +63,7 @@ export function UnifiedCheckoutModal({
 
   const isStripeAvailable = Boolean(configData?.gateways?.stripe?.enabled)
   const isPaypalAvailable = Boolean(configData?.gateways?.paypal?.enabled)
+  const isRazorpayAvailable = Boolean(configData?.gateways?.razorpay?.enabled)
 
   // Auto-select preferred gateway when configuration loads
   useEffect(() => {
@@ -72,8 +73,10 @@ export function UnifiedCheckoutModal({
       setSelectedGateway('stripe')
     } else if (isPaypalAvailable) {
       setSelectedGateway('paypal')
+    } else if (isRazorpayAvailable) {
+      setSelectedGateway('razorpay')
     }
-  }, [defaultGateway, isStripeAvailable, isPaypalAvailable, configData])
+  }, [defaultGateway, isStripeAvailable, isPaypalAvailable, isRazorpayAvailable, configData])
 
   // Reset inputs when modal opens with new invoice
   useEffect(() => {
@@ -92,7 +95,9 @@ export function UnifiedCheckoutModal({
       const successUrl =
         selectedGateway === 'stripe'
           ? `${baseUrl}?payment_status=success&session_id={CHECKOUT_SESSION_ID}&gateway=stripe`
-          : `${baseUrl}?payment_status=success&gateway=paypal`
+          : selectedGateway === 'paypal'
+            ? `${baseUrl}?payment_status=success&gateway=paypal`
+            : `${baseUrl}?payment_status=success&gateway=razorpay&invoice_id=${invoice.id}`
 
       const cancelUrl = `${baseUrl}?payment_status=cancelled&gateway=${selectedGateway}`
 
@@ -113,7 +118,7 @@ export function UnifiedCheckoutModal({
           sprintf(
             /* translators: %s: gateway name */
             __('%s checkout session initiated.', 'codeclove-school-management'),
-            selectedGateway === 'paypal' ? 'PayPal' : 'Stripe'
+            selectedGateway === 'paypal' ? 'PayPal' : selectedGateway === 'razorpay' ? 'Razorpay' : 'Stripe'
           )
         )
       }
@@ -144,7 +149,7 @@ export function UnifiedCheckoutModal({
         __('Pay Invoice #%s Online', 'codeclove-school-management'),
         invoice.invoice_number
       )}
-      size="md"
+      size="lg"
     >
       <div className="space-y-4 py-2">
         {sessionUrl ? (
@@ -154,7 +159,9 @@ export function UnifiedCheckoutModal({
               <h4 className="font-semibold text-text text-sm">
                 {selectedGateway === 'paypal'
                   ? __('PayPal Checkout Session Created', 'codeclove-school-management')
-                  : __('Stripe Checkout Session Created', 'codeclove-school-management')}
+                  : selectedGateway === 'razorpay'
+                    ? __('Razorpay Payment Link Created', 'codeclove-school-management')
+                    : __('Stripe Checkout Session Created', 'codeclove-school-management')}
               </h4>
               <p className="text-xs text-text-muted max-w-sm mx-auto">
                 {selectedGateway === 'paypal'
@@ -162,10 +169,15 @@ export function UnifiedCheckoutModal({
                       'A secure PayPal window has been opened. Log in to your PayPal account or pay with card to complete payment.',
                       'codeclove-school-management'
                     )
-                  : __(
-                      'A secure Stripe Checkout window has been opened. Complete your payment card details there.',
-                      'codeclove-school-management'
-                    )}
+                  : selectedGateway === 'razorpay'
+                    ? __(
+                        'A secure Razorpay payment link has been opened. Pay via UPI, card, or NetBanking to complete payment.',
+                        'codeclove-school-management'
+                      )
+                    : __(
+                        'A secure Stripe Checkout window has been opened. Complete your payment card details there.',
+                        'codeclove-school-management'
+                      )}
               </p>
             </div>
 
@@ -179,7 +191,9 @@ export function UnifiedCheckoutModal({
                 <span>
                   {selectedGateway === 'paypal'
                     ? __('Continue to PayPal', 'codeclove-school-management')
-                    : __('Resume Stripe Checkout', 'codeclove-school-management')}
+                    : selectedGateway === 'razorpay'
+                      ? __('Continue to Razorpay', 'codeclove-school-management')
+                      : __('Resume Stripe Checkout', 'codeclove-school-management')}
                 </span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
@@ -259,7 +273,7 @@ export function UnifiedCheckoutModal({
                   <p className="text-[11px] text-text-muted">
                     {isPro
                       ? __(
-                          'Please configure and enable Stripe or PayPal in Settings → Payment Gateways to accept online payments.',
+                          'Please configure and enable Stripe, PayPal, or Razorpay in Settings → Payment Gateways to accept online payments.',
                           'codeclove-school-management'
                         )
                       : __(
@@ -269,21 +283,37 @@ export function UnifiedCheckoutModal({
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  className={cn(
+                    'grid grid-cols-1 gap-2.5',
+                    activeGateways.length === 3
+                      ? 'sm:grid-cols-3'
+                      : activeGateways.length === 2
+                        ? 'sm:grid-cols-2'
+                        : 'sm:grid-cols-1'
+                  )}
+                >
                   {[
                     {
                       id: 'stripe' as const,
                       available: isStripeAvailable,
                       icon: CreditCard,
                       title: __('Credit / Debit Card', 'codeclove-school-management'),
-                      desc: __('Visa, Mastercard, Apple Pay, Google Pay', 'codeclove-school-management'),
+                      desc: __('Cards, Apple & Google Pay', 'codeclove-school-management'),
                     },
                     {
                       id: 'paypal' as const,
                       available: isPaypalAvailable,
                       icon: Wallet,
                       title: __('PayPal & Pay Later', 'codeclove-school-management'),
-                      desc: __('PayPal Wallet, Pay in 4, Venmo', 'codeclove-school-management'),
+                      desc: __('Wallet, Pay in 4 & Venmo', 'codeclove-school-management'),
+                    },
+                    {
+                      id: 'razorpay' as const,
+                      available: isRazorpayAvailable,
+                      icon: Wallet,
+                      title: __('Razorpay', 'codeclove-school-management'),
+                      desc: __('UPI, Cards & NetBanking', 'codeclove-school-management'),
                     },
                   ]
                     .filter((g) => g.available)
@@ -296,19 +326,19 @@ export function UnifiedCheckoutModal({
                           type="button"
                           onClick={() => setSelectedGateway(g.id)}
                           className={cn(
-                            'relative flex flex-col p-3 rounded-xl border text-left transition-all duration-150',
+                            'relative flex flex-col p-3 rounded-xl border text-left transition-all duration-150 min-w-0',
                             isSelected
                               ? 'border-brand ring-2 ring-brand/20 bg-brand-dim shadow-xs'
                               : 'border-border hover:border-border-strong hover:bg-hover-bg'
                           )}
                         >
-                          <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center justify-between mb-2 w-full">
                             <div className="w-8 h-8 rounded-lg bg-brand-dim text-brand flex items-center justify-center shrink-0">
                               <Icon className="w-4 h-4" />
                             </div>
                             <div
                               className={cn(
-                                'w-4 h-4 rounded-full border flex items-center justify-center transition-colors',
+                                'w-4 h-4 rounded-full border flex items-center justify-center transition-colors shrink-0',
                                 isSelected
                                   ? 'border-brand bg-brand text-text-inverted'
                                   : 'border-border-strong'
@@ -317,8 +347,8 @@ export function UnifiedCheckoutModal({
                               {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                             </div>
                           </div>
-                          <span className="text-xs font-semibold text-text">{g.title}</span>
-                          <span className="text-[10px] text-text-subtle mt-0.5 line-clamp-1">{g.desc}</span>
+                          <span className="text-xs font-semibold text-text leading-tight">{g.title}</span>
+                          <span className="text-[11px] text-text-subtle mt-0.5 leading-snug">{g.desc}</span>
                         </button>
                       )
                     })}
@@ -386,10 +416,15 @@ export function UnifiedCheckoutModal({
                       'Encrypted checkout via PayPal REST API. You will be redirected to PayPal to authorize the payment securely.',
                       'codeclove-school-management'
                     )
-                  : __(
-                      '256-bit encrypted checkout via Stripe. Cardholder credentials are tokenized directly with Stripe and never touch our servers.',
-                      'codeclove-school-management'
-                    )}
+                  : selectedGateway === 'razorpay'
+                    ? __(
+                        'Encrypted checkout via Razorpay Payment Links. You will be redirected to Razorpay to pay via UPI, card, or NetBanking.',
+                        'codeclove-school-management'
+                      )
+                    : __(
+                        '256-bit encrypted checkout via Stripe. Cardholder credentials are tokenized directly with Stripe and never touch our servers.',
+                        'codeclove-school-management'
+                      )}
               </div>
             </div>
           </>
@@ -415,7 +450,7 @@ export function UnifiedCheckoutModal({
           >
             {checkoutMutation.isPending ? (
               <Spinner className="w-4 h-4" />
-            ) : selectedGateway === 'paypal' ? (
+            ) : selectedGateway === 'paypal' || selectedGateway === 'razorpay' ? (
               <Wallet className="w-4 h-4" />
             ) : (
               <CreditCard className="w-4 h-4" />
@@ -424,7 +459,7 @@ export function UnifiedCheckoutModal({
               /* translators: 1: formatted amount, 2: gateway name */
               __('Pay %1$s via %2$s', 'codeclove-school-management'),
               formatCurrency(amountMinor),
-              selectedGateway === 'paypal' ? 'PayPal' : 'Stripe'
+              selectedGateway === 'paypal' ? 'PayPal' : selectedGateway === 'razorpay' ? 'Razorpay' : 'Stripe'
             )}
           </Button>
         )}

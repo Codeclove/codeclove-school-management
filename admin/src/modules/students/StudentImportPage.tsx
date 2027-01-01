@@ -226,23 +226,23 @@ export default function StudentImportPage() {
       />
 
       {/* Clean CodeClove Stepper Bar */}
-      <div className="flex items-center gap-2 border-b border-border pb-4 overflow-x-auto scrollbar-none max-w-full">
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${step === 'upload' ? 'bg-brand-dim text-brand font-semibold border border-brand/30' : step === 'preview' || step === 'completed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-text-subtle'}`}>
-          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs ${step === 'upload' ? 'bg-brand text-white' : step === 'preview' || step === 'completed' ? 'bg-emerald-500 text-white' : 'bg-bg-elevated text-text-subtle border border-border'}`}>
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 border-b border-border pb-4 sm:overflow-x-auto scrollbar-none max-w-full">
+        <div className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${step === 'upload' ? 'bg-brand-dim text-brand font-semibold border border-brand/30' : step === 'preview' || step === 'completed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-text-subtle'}`}>
+          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs shrink-0 ${step === 'upload' ? 'bg-brand text-white' : step === 'preview' || step === 'completed' ? 'bg-emerald-500 text-white' : 'bg-bg-elevated text-text-subtle border border-border'}`}>
             {step === 'preview' || step === 'completed' ? <CheckCircle2 className="w-3.5 h-3.5" /> : '1'}
           </span>
           <span>{__( 'Placement & CSV File', 'codeclove-school-management' )}</span>
         </div>
-        <span className="text-text-subtle text-xs">→</span>
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${step === 'preview' ? 'bg-brand-dim text-brand font-semibold border border-brand/30' : step === 'completed' ? 'text-success' : 'text-text-subtle'}`}>
-          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs ${step === 'preview' ? 'bg-brand text-text-inverted' : step === 'completed' ? 'bg-success text-text-inverted' : 'bg-bg-elevated text-text-subtle border border-border'}`}>
+        <span className="text-text-subtle text-xs shrink-0">→</span>
+        <div className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${step === 'preview' ? 'bg-brand-dim text-brand font-semibold border border-brand/30' : step === 'completed' ? 'text-success' : 'text-text-subtle'}`}>
+          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs shrink-0 ${step === 'preview' ? 'bg-brand text-text-inverted' : step === 'completed' ? 'bg-success text-text-inverted' : 'bg-bg-elevated text-text-subtle border border-border'}`}>
             {step === 'completed' ? <CheckCircle2 className="w-3.5 h-3.5" /> : '2'}
           </span>
           <span>{__( 'Verify & Preview', 'codeclove-school-management' )}</span>
         </div>
-        <span className="text-text-subtle text-xs">→</span>
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${step === 'completed' ? 'bg-success text-text-inverted font-semibold' : 'text-text-subtle'}`}>
-          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs bg-bg-elevated ${step === 'completed' ? 'text-success' : 'text-text-subtle border border-border'}`}>
+        <span className="text-text-subtle text-xs shrink-0">→</span>
+        <div className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${step === 'completed' ? 'bg-success text-text-inverted font-semibold' : 'text-text-subtle'}`}>
+          <span className={`w-5 h-5 rounded-full flex items-center justify-center text-2xs shrink-0 bg-bg-elevated ${step === 'completed' ? 'text-success' : 'text-text-subtle border border-border'}`}>
             3
           </span>
           <span>{__( 'Import Summary', 'codeclove-school-management' )}</span>
@@ -406,12 +406,12 @@ export default function StudentImportPage() {
         <div className="space-y-4">
           <Card>
             <CardContent className="py-3.5 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-brand-dim text-brand rounded-md">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 bg-brand-dim text-brand rounded-md shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="font-semibold text-text text-sm">
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-text text-sm truncate">
                     {fileName}
                   </h3>
                   <p className="text-xs text-text-subtle">
@@ -420,14 +420,14 @@ export default function StudentImportPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Badge variant="info">{sprintf( __( 'Total: %d', 'codeclove-school-management' ), parsedRows.length )}</Badge>
                   <Badge variant="success">{sprintf( __( 'Ready: %d', 'codeclove-school-management' ), validRowsCount )}</Badge>
                   {errorRowsCount > 0 && <Badge variant="danger">{sprintf( __( 'Errors: %d', 'codeclove-school-management' ), errorRowsCount )}</Badge>}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <Button variant="ghost" size="sm" onClick={() => setStep('upload')}>
                     {__( 'Re-upload', 'codeclove-school-management' )}
                   </Button>
@@ -457,11 +457,11 @@ export default function StudentImportPage() {
           )}
 
           {/* Toolbar & Filtering */}
-          <div className="flex items-center justify-between gap-4 py-1">
-            <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-text-subtle" />
+          <div className="flex flex-wrap items-center justify-between gap-4 py-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Filter className="w-3.5 h-3.5 text-text-subtle shrink-0" />
               <span className="text-xs text-text-subtle font-medium">{__( 'Filter View:', 'codeclove-school-management' )}</span>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1">
                 <Button
                   variant={filterMode === 'all' ? 'default' : 'secondary'}
                   size="sm"
@@ -578,7 +578,7 @@ export default function StudentImportPage() {
             </Tbody>
           </TableRoot>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+          <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-border">
             <Button variant="secondary" size="sm" onClick={() => setStep('upload')}>
               {__( 'Import Another File', 'codeclove-school-management' )}
             </Button>

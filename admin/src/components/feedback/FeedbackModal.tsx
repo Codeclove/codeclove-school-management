@@ -568,7 +568,7 @@ export function FeedbackModal() {
               </div>
               <div className="flex items-center gap-2 text-xs text-text">
                 <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" />
-                <span>{__( 'Stripe & PayPal Gateways', 'codeclove-school-management' )}</span>
+                <span>{__( 'Stripe, PayPal & Razorpay', 'codeclove-school-management' )}</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-text">
                 <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" />

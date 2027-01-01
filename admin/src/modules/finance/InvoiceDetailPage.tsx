@@ -235,7 +235,7 @@ export default function InvoiceDetailPage() {
           { label: invoice.invoice_number },
         ]}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end">
             {isEditing ? (
               <>
                 <Button size="sm" variant="secondary" onClick={handleCancelEdit}>
@@ -298,11 +298,11 @@ export default function InvoiceDetailPage() {
                         size="sm"
                         variant="secondary"
                         onClick={() => setIsProGatewayModalOpen(true)}
-                        className="flex items-center gap-1.5"
+                        className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 h-auto min-h-8 py-1.5 max-w-full whitespace-normal text-left"
                       >
-                        <Lock className="h-3.5 w-3.5 text-amber-500" />
-                        <span>{__('Pay Online (Razorpay / Stripe)', 'codeclove-school-management')}</span>
-                        <span className="ms-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                        <Lock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                        <span className="min-w-0 leading-tight">{__('Pay Online (Stripe / PayPal / Razorpay)', 'codeclove-school-management')}</span>
+                        <span className="shrink-0 sm:ms-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
                           PRO
                         </span>
                       </Button>
@@ -325,8 +325,8 @@ export default function InvoiceDetailPage() {
       />
 
       {/* Invoice Lifecycle Stepper */}
-      <Card className="p-5 shadow-2xs">
-        <div className="flex items-center justify-between gap-2 overflow-x-auto py-1.5">
+      <Card className="p-4 sm:p-5 shadow-2xs">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-between sm:gap-2 py-1">
           {[
             { id: 'draft', label: __('Draft Created', 'codeclove-school-management') },
             { id: 'issued', label: __('Issued to Student', 'codeclove-school-management') },
@@ -345,10 +345,10 @@ export default function InvoiceDetailPage() {
             const isCurrent = currentStepIdx === idx && invoice.status !== 'paid' && !isClosed
 
             return (
-              <div key={step.id} className="flex items-center gap-3 flex-1 min-w-[130px]">
-                <div className="flex items-center gap-2.5">
+              <div key={step.id} className="flex items-center gap-2.5 sm:gap-3 sm:flex-1 min-w-0">
+                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                    className={`w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                       isClosed
                         ? 'bg-bg-subtle text-text-subtle border border-border'
                         : isCompleted
@@ -360,8 +360,8 @@ export default function InvoiceDetailPage() {
                   >
                     {isCompleted ? <Check size={14} /> : idx + 1}
                   </div>
-                  <div>
-                    <span className={`text-xs block leading-tight ${isCurrent ? 'text-brand font-bold' : isCompleted ? 'text-text font-semibold' : 'text-text-subtle font-medium'}`}>
+                  <div className="min-w-0">
+                    <span className={`text-xs block leading-tight break-words ${isCurrent ? 'text-brand font-bold' : isCompleted ? 'text-text font-semibold' : 'text-text-subtle font-medium'}`}>
                       {step.label}
                     </span>
                     {isCurrent && invoice.status === 'overdue' && (
@@ -370,7 +370,7 @@ export default function InvoiceDetailPage() {
                   </div>
                 </div>
                 {idx < 3 && (
-                  <div className={`flex-1 h-0.5 rounded-full ${isCompleted ? 'bg-success' : 'bg-border'}`} />
+                  <div className={`hidden sm:block flex-1 h-0.5 rounded-full ${isCompleted ? 'bg-success' : 'bg-border'}`} />
                 )}
               </div>
             )

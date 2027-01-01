@@ -625,7 +625,7 @@ export default function StudentDirectoryPage() {
           unitLabelSingular.toLowerCase()
         )}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
             <Button
               variant="secondary"
               onClick={handleExportDirectoryCSV}

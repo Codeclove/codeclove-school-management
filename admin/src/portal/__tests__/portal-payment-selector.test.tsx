@@ -23,6 +23,13 @@ let mockGatewaysConfig: GatewaysConfigResponse = {
       test_mode: true,
       client_id: 'client_sandbox_paypal_key',
     },
+    razorpay: {
+      id: 'razorpay',
+      name: 'Razorpay',
+      enabled: true,
+      test_mode: true,
+      key_id: 'rzp_test_sample_key',
+    },
   },
 }
 
@@ -38,6 +45,10 @@ vi.mock('@/api/gateways', () => ({
     isPending: false,
   }),
   useVerifyStripeSession: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useVerifyRazorpayPayment: () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
@@ -75,7 +86,7 @@ describe('PortalPaymentMethodSelector Component', () => {
     expect(html).toContain('Total Outstanding Balance')
   })
 
-  it('renders multi-gateway radio cards for active gateways (Stripe & PayPal)', () => {
+  it('renders multi-gateway radio cards for active gateways (Stripe, PayPal & Razorpay)', () => {
     const html = renderToString(
       <PortalPaymentMethodSelector invoice={sampleInvoice} />
     )
@@ -84,6 +95,8 @@ describe('PortalPaymentMethodSelector Component', () => {
     expect(html).toContain('Visa, Mastercard, Amex, Apple Pay, Google Pay')
     expect(html).toContain('PayPal &amp; Pay Later')
     expect(html).toContain('PayPal Wallet, Pay in 4, or Venmo')
+    expect(html).toContain('Razorpay')
+    expect(html).toContain('UPI, Cards, NetBanking, or Wallets')
   })
 
   it('displays sandbox badge for gateways configured in test mode', () => {
@@ -156,6 +169,14 @@ describe('PortalPaymentMethodSelector Component', () => {
     )
 
     expect(html).toContain('Pay $450.00 via PayPal')
+  })
+
+  it('selects Razorpay as default when defaultGateway is razorpay', () => {
+    const html = renderToString(
+      <PortalPaymentMethodSelector invoice={sampleInvoice} defaultGateway="razorpay" />
+    )
+
+    expect(html).toContain('Pay $450.00 via Razorpay')
   })
 
   it('renders security reassurance lock notice below CTA', () => {

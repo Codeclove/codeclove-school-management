@@ -294,14 +294,14 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
         </QueryClientProvider>
       )
 
-      expect(html).toContain('Pay Online (Razorpay / Stripe)')
+      expect(html).toContain('Pay Online (Stripe / PayPal / Razorpay)')
       expect(html).toContain('Record Payment')
       expect(html).toContain('bg-amber-500/15')
       expect(html).toContain('text-amber-500')
       expect(html).toContain('PRO')
     })
 
-    it('ProGatewayLockModal renders Razorpay and Stripe details and upgrade link', () => {
+    it('ProGatewayLockModal renders Stripe, PayPal, and Razorpay details and upgrade link', () => {
       const html = renderToString(
         <MemoryRouter>
           <ProGatewayLockModal isOpen={true} onClose={vi.fn()} />
@@ -309,10 +309,12 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
       )
 
       expect(html).toContain('Automated Online Payment Gateways')
-      expect(html).toContain('Razorpay')
-      expect(html).toContain('India &amp; South Asia')
       expect(html).toContain('Stripe')
       expect(html).toContain('Global / Worldwide')
+      expect(html).toContain('PayPal')
+      expect(html).toContain('24 Currencies')
+      expect(html).toContain('Razorpay')
+      expect(html).toContain('UPI / Cards / NetBanking')
       expect(html).toContain('Zero Manual Entry')
       expect(html).toContain('Automatic Marking')
       expect(html).toContain('Instant Receipts')
@@ -335,8 +337,8 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
         </QueryClientProvider>
       )
 
-      expect(html).toContain('Automate UPI &amp; Card Collections')
-      expect(html).toContain('Connect Razorpay for instant UPI, QR Code, and NetBanking payments, or Stripe for cards and digital wallets.')
+      expect(html).toContain('Automate Online Fee Collections')
+      expect(html).toContain('Connect Stripe, PayPal, or Razorpay for hosted online fee checkouts with automatic webhook reconciliation.')
       expect(html).toContain('Unlock Online Payments (Pro)')
       expect(html).toContain('PRO')
     })
@@ -355,7 +357,7 @@ describe('Feature 2: Contextual Pro Locks inside Finance', () => {
         </QueryClientProvider>
       )
 
-      expect(html).not.toContain('Automate UPI &amp; Card Collections')
+      expect(html).not.toContain('Automate Online Fee Collections')
       expect(html).not.toContain('Unlock Online Payments (Pro)')
     })
   })

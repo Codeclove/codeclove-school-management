@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { AlertTriangle, CreditCard, Calendar, DollarSign, Printer, CheckCircle2, QrCode } from 'lucide-react'
+import { AlertTriangle, CreditCard, Calendar, DollarSign, Printer, CheckCircle2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { __, sprintf } from '@/lib/i18n'
@@ -347,17 +347,17 @@ export default function RecordPaymentPage() {
 
                 {!isPro && (methodValue === 'upi' || methodValue === 'card') && (
                   <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-text flex items-start gap-2.5 animate-in fade-in duration-150">
-                    <QrCode className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <CreditCard className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
                       {__(
-                        'Want automated UPI collection? In CodeClove School Management Pro, parents scan dynamic UPI QR codes and payments reconcile automatically without manual receipt entry.',
+                        'Recording UPI/QR or card receipts manually? In CodeClove School Management Pro, parents can pay invoices online via Stripe, PayPal, or Razorpay with automatic reconciliation. Offline cash, cheque, bank transfer, and UPI/QR receipts remain available.',
                         'codeclove-school-management'
                       )}{' '}
                       <Link
                         to="/pro-upgrade?feature=payment_gateways"
                         className="font-semibold text-brand hover:underline inline-flex items-center gap-0.5"
                       >
-                        {__('Learn about Razorpay & UPI Integration →', 'codeclove-school-management')}
+                        {__('Learn about Online Payment Gateways →', 'codeclove-school-management')}
                       </Link>
                     </p>
                   </div>

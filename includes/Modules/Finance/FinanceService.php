@@ -55,7 +55,9 @@ final class FinanceService {
 	public const VALID_METHODS = [ 'cash', 'bank_transfer', 'cheque', 'upi', 'card', 'paypal', 'other' ];
 
 	/**
-	 * Valid payment source values (manual vs future gateway).
+	 * Valid payment source values.
+	 *
+	 * Implemented online gateways are 'stripe', 'paypal', and 'razorpay'.
 	 */
 	public const VALID_SOURCES = [ 'manual', 'razorpay', 'stripe', 'paypal' ];
 
@@ -1445,7 +1447,7 @@ final class FinanceService {
 		}
 
 		// Only manual payments can be cancelled from the UI.
-		// Gateway payments (Razorpay, Stripe) must be refunded through the gateway.
+		// Gateway payments (Stripe, PayPal, Razorpay) must be refunded through the gateway.
 		if ( ( $payment['payment_source'] ?? 'manual' ) !== 'manual' ) {
 			return new WP_Error(
 				'gateway_payment',

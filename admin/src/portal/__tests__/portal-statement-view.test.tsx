@@ -98,6 +98,10 @@ vi.mock('@/api/gateways', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useVerifyRazorpayPayment: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }))
 
 describe('InvoiceStatementView Component', () => {

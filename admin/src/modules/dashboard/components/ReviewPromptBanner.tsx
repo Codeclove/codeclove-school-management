@@ -23,7 +23,7 @@ export function ReviewPromptBanner() {
 
   const triggerReason = config?.triggerReason ?? config?.trigger_reason ?? 'students_count'
   const studentsCount = config?.studentsCount ?? config?.students_count ?? 5
-  const daysPassed = config?.daysPassed ?? config?.days_passed ?? 5
+  const daysPassed = config?.daysPassed ?? config?.days_passed ?? 7
 
   const description =
     triggerReason === 'days_passed'

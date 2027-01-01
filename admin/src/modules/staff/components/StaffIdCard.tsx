@@ -154,7 +154,7 @@ export function StaffIdCard({
               className={`w-[26px] h-[26px] rounded-full bg-gradient-to-br ${theme.logoGradient} shadow-2xs flex items-center justify-center text-2xs font-black text-white shrink-0`}
               style={{ width: '26px', height: '26px', minWidth: '26px', maxWidth: '24px', minHeight: '26px', maxHeight: '26px', borderRadius: '9999px', backgroundColor: theme.logoBg, color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}
             >
-              {schoolName[0] || 'N'}
+              {schoolName[0] || 'S'}
             </div>
           )}
         </div>

@@ -630,28 +630,28 @@ export function ExpandableSettingItem<TFieldValues extends FieldValues = FieldVa
     >
       <div
         className={cn(
-          'flex items-center justify-between gap-3 px-4 py-3.5 transition-colors',
+          'flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-3.5 transition-colors min-w-0',
           isExpanded ? 'bg-brand-dim border-b border-border' : 'hover:bg-hover-bg'
         )}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 basis-full sm:basis-auto sm:flex-1">
           {headerLeading}
           <button
             type="button"
             data-expand-trigger=""
             aria-expanded={isExpanded}
             onClick={onToggleExpand}
-            className="flex-1 min-w-0 flex items-center justify-between gap-3 text-start py-0.5 cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            className="flex-1 min-w-0 flex items-center justify-between gap-2 text-start py-0.5 cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
           >
-            <span className={cn('min-w-0 space-y-0.5 transition-opacity', !isEnabled && !isExpanded && 'opacity-70')}>
-              <span className="block font-semibold text-sm text-text leading-tight">{title}</span>
-              <span className="block text-xs text-text-muted leading-normal truncate">{description}</span>
+            <span className={cn('min-w-0 flex-1 space-y-0.5 transition-opacity', !isEnabled && !isExpanded && 'opacity-70')}>
+              <span className="block font-semibold text-sm text-text leading-tight break-words">{title}</span>
+              <span className="block text-xs text-text-muted leading-normal sm:truncate break-words">{description}</span>
             </span>
             {headerMeta}
           </button>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 ms-auto sm:ms-0">
           {headerActions}
           <FormSwitch control={control} name={switchName} label={switchLabel} />
           <button
@@ -675,7 +675,7 @@ export function ExpandableSettingItem<TFieldValues extends FieldValues = FieldVa
       </div>
 
       {isExpanded && (
-        <div ref={panelRef} className={cn('p-4 sm:p-5 bg-bg-elevated space-y-4', bodyClassName)}>
+        <div ref={panelRef} className={cn('p-3.5 sm:p-5 bg-bg-elevated space-y-4 min-w-0', bodyClassName)}>
           {children}
         </div>
       )}

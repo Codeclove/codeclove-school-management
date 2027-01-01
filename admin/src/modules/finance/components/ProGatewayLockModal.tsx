@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import {
-  QrCode,
+  CreditCard,
   Lock,
   Sparkles,
   Zap,
@@ -31,80 +31,50 @@ export function ProGatewayLockModal({ isOpen, open, onClose }: ProGatewayLockMod
     <Modal
       open={isVisible}
       onOpenChange={(val) => !val && onClose()}
-      size="lg"
+      size="xl"
+      className="max-h-[92vh]"
       title={
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shrink-0">
-            <Lock size={16} />
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shrink-0">
+            <Lock size={15} />
           </div>
-          <div>
-            <span className="font-bold text-text text-base leading-snug">
-              {__('Automated Online Payment Gateways', 'codeclove-school-management')}
-            </span>
-          </div>
-          <span className="ms-auto shrink-0 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
+          <span className="font-bold text-text text-sm sm:text-base leading-snug">
+            {__('Automated Online Payment Gateways', 'codeclove-school-management')}
+          </span>
+          <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/15 text-amber-500 border border-amber-500/25">
             PRO
           </span>
         </div>
       }
-      description={__(
-        'Accept fee collections with automated invoice reconciliation and zero manual cashier entry.',
-        'codeclove-school-management'
-      )}
+      description={
+        <span className="text-xs sm:text-sm leading-snug block">
+          {__(
+            'Accept online fee payments via Stripe, PayPal & Razorpay with automated invoice reconciliation. Offline cash, cheque, bank transfer, and UPI/QR receipt tracking stay available.',
+            'codeclove-school-management'
+          )}
+        </span>
+      }
     >
-      <div className="space-y-5 pt-1">
+      <div className="space-y-4 sm:space-y-5">
         {/* Gateway options grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {/* Razorpay (India & UPI) */}
-          <div className="rounded-xl border border-border bg-bg-surface p-4 flex flex-col justify-between space-y-3 shadow-2xs">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                    <QrCode size={16} />
-                  </div>
-                  <h4 className="font-semibold text-sm text-text">Razorpay</h4>
-                </div>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
-                  {__('India & South Asia', 'codeclove-school-management')}
-                </span>
-              </div>
-              <p className="text-xs text-text-muted leading-relaxed">
-                {__(
-                  'Direct UPI QR codes, Google Pay, PhonePe, Paytm, plus 50+ domestic banks and cards.',
-                  'codeclove-school-management'
-                )}
-              </p>
-            </div>
-            <ul className="text-2xs text-text-muted space-y-1 pt-2 border-t border-border/60">
-              <li className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                <span>{__('Dynamic QR codes per invoice', 'codeclove-school-management')}</span>
-              </li>
-              <li className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                <span>{__('Instant domestic settlement', 'codeclove-school-management')}</span>
-              </li>
-            </ul>
-          </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-3.5">
           {/* Stripe (Global & Cards) */}
-          <div className="rounded-xl border border-border bg-bg-surface p-4 flex flex-col justify-between space-y-3 shadow-2xs">
+          <div className="rounded-xl border border-border bg-bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-2xs min-w-0">
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+              <div className="flex flex-col items-start gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 shrink-0">
                     <Globe size={16} />
                   </div>
-                  <h4 className="font-semibold text-sm text-text">Stripe</h4>
+                  <h4 className="font-semibold text-sm text-text leading-tight">Stripe</h4>
                 </div>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                <span className="inline-flex items-center whitespace-nowrap text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                   {__('Global / Worldwide', 'codeclove-school-management')}
                 </span>
               </div>
               <p className="text-xs text-text-muted leading-relaxed">
                 {__(
-                  'Visa, MasterCard, Amex from 135+ countries with 1-click Apple Pay and Google Pay checkouts.',
+                  'Hosted Stripe Checkout sessions for major cards and supported digital wallets with webhook reconciliation.',
                   'codeclove-school-management'
                 )}
               </p>
@@ -112,20 +82,86 @@ export function ProGatewayLockModal({ isOpen, open, onClose }: ProGatewayLockMod
             <ul className="text-2xs text-text-muted space-y-1 pt-2 border-t border-border/60">
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                <span>{__('International cards & wallets', 'codeclove-school-management')}</span>
+                <span>{__('International cards & supported wallets', 'codeclove-school-management')}</span>
               </li>
               <li className="flex items-center gap-1.5">
                 <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
-                <span>{__('PCI-DSS Level 1 compliant', 'codeclove-school-management')}</span>
+                <span>{__('Automatic webhook reconciliation', 'codeclove-school-management')}</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* PayPal (Orders v2) */}
+          <div className="rounded-xl border border-border bg-bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-2xs min-w-0">
+            <div className="space-y-2">
+              <div className="flex flex-col items-start gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20 shrink-0">
+                    <CreditCard size={16} />
+                  </div>
+                  <h4 className="font-semibold text-sm text-text leading-tight">PayPal</h4>
+                </div>
+                <span className="inline-flex items-center whitespace-nowrap text-[11px] font-medium px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                  {__('24 Currencies', 'codeclove-school-management')}
+                </span>
+              </div>
+              <p className="text-xs text-text-muted leading-relaxed">
+                {__(
+                  'Hosted PayPal Checkout (Orders v2) for student and guardian fee payments with instant order capture.',
+                  'codeclove-school-management'
+                )}
+              </p>
+            </div>
+            <ul className="text-2xs text-text-muted space-y-1 pt-2 border-t border-border/60">
+              <li className="flex items-center gap-1.5">
+                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                <span>{__('OAuth2-secured hosted approval flow', 'codeclove-school-management')}</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                <span>{__('Idempotent webhook verification', 'codeclove-school-management')}</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Razorpay (Payment Links v1) */}
+          <div className="rounded-xl border border-border bg-bg-surface p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-2xs min-w-0">
+            <div className="space-y-2">
+              <div className="flex flex-col items-start gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-500 border border-sky-500/20 shrink-0">
+                    <CreditCard size={16} />
+                  </div>
+                  <h4 className="font-semibold text-sm text-text leading-tight">Razorpay</h4>
+                </div>
+                <span className="inline-flex items-center whitespace-nowrap text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                  {__('UPI / Cards / NetBanking', 'codeclove-school-management')}
+                </span>
+              </div>
+              <p className="text-xs text-text-muted leading-relaxed">
+                {__(
+                  'Hosted Razorpay Payment Links for UPI, cards, and NetBanking with server-side payment verification.',
+                  'codeclove-school-management'
+                )}
+              </p>
+            </div>
+            <ul className="text-2xs text-text-muted space-y-1 pt-2 border-t border-border/60">
+              <li className="flex items-center gap-1.5">
+                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                <span>{__('Exact-amount hosted checkout links', 'codeclove-school-management')}</span>
+              </li>
+              <li className="flex items-center gap-1.5">
+                <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />
+                <span>{__('HMAC-SHA256 webhook verification', 'codeclove-school-management')}</span>
               </li>
             </ul>
           </div>
         </div>
 
         {/* Benefits breakdown */}
-        <div className="rounded-xl border border-border bg-bg-surface p-4 space-y-3">
+        <div className="rounded-xl border border-border bg-bg-surface p-3.5 sm:p-4 space-y-3">
           <h4 className="text-xs font-semibold text-text uppercase tracking-wider flex items-center gap-1.5">
-            <Zap size={14} className="text-amber-500" />
+            <Zap size={14} className="text-amber-500 shrink-0" />
             <span>{__('Key Automation Benefits', 'codeclove-school-management')}</span>
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

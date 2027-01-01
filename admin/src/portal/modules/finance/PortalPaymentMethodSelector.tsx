@@ -2,7 +2,7 @@
  * Portal Payment Method Selector Component.
  *
  * Dedicated in-page multi-gateway checkout interface supporting Stripe, PayPal,
- * and future payment gateways. Eliminates cramped modal stacking in the Student Portal
+ * and Razorpay. Eliminates cramped modal stacking in the Student Portal
  * by providing full-page, mobile-first vertical radio cards, live/sandbox badges,
  * full balance vs custom/partial payment modes, and a single prominent CTA button.
  */
@@ -26,6 +26,7 @@ import {
   useGatewaysConfig,
   useCreateCheckoutSession,
   useVerifyStripeSession,
+  useVerifyRazorpayPayment,
   type GatewayClientConfig,
   type CheckoutSessionResponse,
 } from '@/api/gateways'
@@ -58,7 +59,7 @@ export interface PortalPaymentSuccessResult {
 
 export interface PortalPaymentMethodSelectorProps {
   invoice: PortalPaymentInvoice
-  defaultGateway?: 'stripe' | 'paypal' | string
+  defaultGateway?: 'stripe' | 'paypal' | 'razorpay' | string
   onCancel?: () => void
   onSuccess?: (result: PortalPaymentSuccessResult) => void
   className?: string
@@ -86,6 +87,12 @@ function getGatewayMeta(gatewayId: string, defaultName?: string): GatewayVisualM
       return {
         title: (defaultName && defaultName !== 'PayPal') ? defaultName : __('PayPal & Pay Later', 'codeclove-school-management'),
         subtitle: __('PayPal Wallet, Pay in 4, or Venmo', 'codeclove-school-management'),
+        icon: Wallet,
+      }
+    case 'razorpay':
+      return {
+        title: (defaultName && defaultName !== 'Razorpay') ? defaultName : __('Razorpay', 'codeclove-school-management'),
+        subtitle: __('UPI, Cards, NetBanking, or Wallets', 'codeclove-school-management'),
         icon: Wallet,
       }
     default:
@@ -132,6 +139,8 @@ export function PortalPaymentMethodSelector({
   const { data: configData, isLoading: isLoadingConfig, isError: isConfigError, refetch: refetchConfig } = useGatewaysConfig({ enabled: isPro })
   const checkoutMutation = useCreateCheckoutSession()
   const verifyStripeMutation = useVerifyStripeSession()
+  const verifyRazorpayMutation = useVerifyRazorpayPayment()
+  const isVerifying = verifyStripeMutation.isPending || verifyRazorpayMutation.isPending
   const [verifySuccess, setVerifySuccess] = useState<boolean>(false)
   const [verifyError, setVerifyError] = useState<string | null>(null)
   // Filter active/enabled gateways
@@ -156,6 +165,8 @@ export function PortalPaymentMethodSelector({
         setSelectedGateway('stripe')
       } else if (activeGateways.some((g) => g.id === 'paypal')) {
         setSelectedGateway('paypal')
+      } else if (activeGateways.some((g) => g.id === 'razorpay')) {
+        setSelectedGateway('razorpay')
       } else if (activeGateways[0]) {
         setSelectedGateway(activeGateways[0].id)
       }
@@ -277,7 +288,9 @@ export function PortalPaymentMethodSelector({
       const successUrl =
         selectedGateway === 'stripe'
           ? `${baseUrl}?payment_status=success&session_id={CHECKOUT_SESSION_ID}&gateway=stripe&invoice_id=${invoice.id}`
-          : `${baseUrl}?payment_status=success&gateway=paypal&invoice_id=${invoice.id}`
+          : selectedGateway === 'razorpay'
+            ? `${baseUrl}?payment_status=success&gateway=razorpay&invoice_id=${invoice.id}`
+            : `${baseUrl}?payment_status=success&gateway=paypal&invoice_id=${invoice.id}`
 
       const cancelUrl = `${baseUrl}?payment_status=cancelled&gateway=${selectedGateway}&invoice_id=${invoice.id}`
 
@@ -348,12 +361,29 @@ export function PortalPaymentMethodSelector({
             invoice_id: invoice.id,
           })
         }
+      } else if (sessionResult.gateway === 'razorpay') {
+        const res = await verifyRazorpayMutation.mutateAsync({
+          payment_link_id: sessionResult.payment_link_id || sessionResult.session_id,
+          invoice_id: invoice.id,
+        })
+        if (res?.success) {
+          setVerifySuccess(true)
+          onSuccess?.({
+            gateway: 'razorpay',
+            session_id: sessionResult.session_id,
+            url: sessionResult.url,
+            amount_minor: sessionResult.amount_minor,
+            invoice_id: invoice.id,
+          })
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : null
       setVerifyError(
         msg ||
-        __('Payment has not yet completed on Stripe. Please complete the card payment in the checkout window.', 'codeclove-school-management')
+        (sessionResult.gateway === 'razorpay'
+          ? __('Payment has not yet been confirmed on Razorpay. Please complete payment in the Razorpay window.', 'codeclove-school-management')
+          : __('Payment has not yet completed on Stripe. Please complete the card payment in the checkout window.', 'codeclove-school-management'))
       )
     }
   }
@@ -383,10 +413,15 @@ export function PortalPaymentMethodSelector({
                       'A secure PayPal window was launched. Log in to your PayPal account or pay with credit/debit card to complete payment.',
                       'codeclove-school-management'
                     )
-                  : __(
-                      'A secure Stripe Checkout window was launched. Enter your card or digital wallet credentials to complete payment.',
-                      'codeclove-school-management'
-                    )}
+                  : sessionResult.gateway === 'razorpay'
+                    ? __(
+                        'A secure Razorpay payment link was launched. Pay via UPI, card, or NetBanking to complete payment.',
+                        'codeclove-school-management'
+                      )
+                    : __(
+                        'A secure Stripe Checkout window was launched. Enter your card or digital wallet credentials to complete payment.',
+                        'codeclove-school-management'
+                      )}
               </p>
             </div>
 
@@ -437,14 +472,14 @@ export function PortalPaymentMethodSelector({
               )}
             </Button>
 
-            {sessionResult.gateway === 'stripe' && (
+            {(sessionResult.gateway === 'stripe' || sessionResult.gateway === 'razorpay') && (
               <Button
                 type="button"
                 variant="secondary"
                 size="lg"
                 className="w-full gap-2 h-11 text-sm font-semibold border-emerald-600/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/20"
                 onClick={handleVerifyPayment}
-                disabled={verifyStripeMutation.isPending || verifySuccess}
+                disabled={isVerifying || verifySuccess}
               >
                 {verifySuccess ? (
                   <>
@@ -453,10 +488,14 @@ export function PortalPaymentMethodSelector({
                   </>
                 ) : (
                   <>
-                    <RefreshCw className={cn('w-4 h-4', verifyStripeMutation.isPending && 'animate-spin')} />
+                    <RefreshCw className={cn('w-4 h-4', isVerifying && 'animate-spin')} />
                     <span>
-                      {verifyStripeMutation.isPending
-                        ? __('Verifying with Stripe...', 'codeclove-school-management')
+                      {isVerifying
+                        ? sprintf(
+                            /* translators: %s: Gateway name */
+                            __('Verifying with %s...', 'codeclove-school-management'),
+                            sessionResult.gateway === 'razorpay' ? 'Razorpay' : 'Stripe'
+                          )
                         : __('I Have Completed Payment', 'codeclove-school-management')}
                     </span>
                   </>
@@ -497,12 +536,14 @@ export function PortalPaymentMethodSelector({
           </div>
 
           <div className="pt-2 text-center border-t border-border">
-            <p className="text-[11px] text-text-muted inline-flex items-center gap-1.5">
-              <Lock className="w-3 h-3 text-text-muted" />
-              {__(
-                'Your payment is encrypted and verified securely. Once settled, your receipt will be available immediately.',
-                'codeclove-school-management'
-              )}
+            <p className="text-[11px] text-text-muted inline-flex items-start gap-1.5 text-left sm:text-center">
+              <Lock className="w-3 h-3 text-text-muted shrink-0 mt-0.5" />
+              <span>
+                {__(
+                  'Your payment is encrypted and verified securely. Once settled, your receipt will be available immediately.',
+                  'codeclove-school-management'
+                )}
+              </span>
             </p>
           </div>
         </CardContent>
@@ -891,7 +932,7 @@ export function PortalPaymentMethodSelector({
       <div className="pt-2 space-y-3">
         {(() => {
           const selectedMeta = getGatewayMeta(selectedGateway, selectedConfig?.name)
-          const gatewayName = selectedGateway === 'paypal' ? 'PayPal' : selectedGateway === 'stripe' ? 'Stripe' : selectedMeta.title
+          const gatewayName = selectedGateway === 'paypal' ? 'PayPal' : selectedGateway === 'stripe' ? 'Stripe' : selectedGateway === 'razorpay' ? 'Razorpay' : selectedMeta.title
           const formattedPayAmount = formatCurrency(effectiveAmountMajor, currency)
           const isSubmitting = checkoutMutation.isPending
           const isDisabled =
@@ -934,8 +975,8 @@ export function PortalPaymentMethodSelector({
         })()}
 
         {/* Security Reassurance Footnote */}
-        <div className="flex items-center justify-center gap-1.5 text-center text-[11px] text-text-muted">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="flex items-start justify-center gap-1.5 text-left sm:text-center text-[11px] text-text-muted">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <span>
             {__(
               'Bank-grade 256-bit SSL encryption. Card details are processed directly and securely.',

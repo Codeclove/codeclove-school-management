@@ -233,6 +233,16 @@ export interface PayPalGatewaySettings {
   client_secret: string
   webhook_id: string
 }
+
+export interface RazorpayGatewaySettings {
+  enabled: boolean
+  title?: string
+  test_mode: boolean
+  key_id: string
+  key_secret: string
+  webhook_secret: string
+}
+
 export interface CounterPaymentMethodsSettings {
   cash: boolean
   bank_transfer: boolean
@@ -247,6 +257,7 @@ export interface PaymentGatewaysSettings {
   offline?: OfflinePaymentSettings
   stripe: StripeGatewaySettings
   paypal?: PayPalGatewaySettings
+  razorpay?: RazorpayGatewaySettings
 }
 
 export interface FinanceSettings {
@@ -526,8 +537,11 @@ export interface GatewayTestConnectionResult {
   default_currency?: string
   charges_enabled?: boolean
   mode?: string
+  mode_mismatch?: boolean
+  warning?: string
   app_id?: string
   client_id?: string
+  key_id?: string
   error?: string
 }
 
@@ -536,6 +550,8 @@ export interface GatewayTestConnectionParams {
   secret_key?: string
   client_id?: string
   client_secret?: string
+  key_id?: string
+  key_secret?: string
   test_mode?: boolean
 }
 

@@ -87,8 +87,10 @@ final class ReviewPromptService {
 			return self::build_response( false, '', $students_count, $days_passed, $review_url, $support_url );
 		}
 
-		// Milestone check: 5+ students or 7+ days passed.
-		$should_show = ( $days_passed >= 7 || $students_count >= 5 );
+		// Milestone check: 5+ students immediately, or 7+ days passed with real usage
+		// (at least 1 active student, completed setup wizard, or staff/attendance/invoice record).
+		$has_real_usage = ( $students_count >= 1 ) || self::is_setup_completed() || self::has_activity_records();
+		$should_show    = ( $students_count >= 5 ) || ( $days_passed >= 7 && $has_real_usage );
 		$trigger_reason = '';
 
 		if ( $should_show ) {
@@ -96,6 +98,40 @@ final class ReviewPromptService {
 		}
 
 		return self::build_response( $should_show, $trigger_reason, $students_count, $days_passed, $review_url, $support_url );
+	}
+
+	/**
+	 * Checks whether the onboarding setup wizard was completed.
+	 */
+	private static function is_setup_completed(): bool {
+		$settings = get_option( 'codeclove_settings', [] );
+		return is_array( $settings ) && ( (string) ( $settings['onboarding']['status'] ?? '' ) === 'completed' );
+	}
+
+	/**
+	 * Checks whether at least one active staff, attendance, or invoice record exists.
+	 */
+	private static function has_activity_records(): bool {
+		if ( ! class_exists( Schema::class ) ) {
+			return false;
+		}
+
+		global $wpdb;
+		foreach ( [ Schema::staff_members(), Schema::attendance(), Schema::invoices() ] as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			if ( (string) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) !== $table ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Review milestone real-usage check.
+			$row = $wpdb->get_var(
+				$wpdb->prepare( 'SELECT 1 FROM %i WHERE deleted_at IS NULL LIMIT 1', $table )
+			);
+			if ( null !== $row ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

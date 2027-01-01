@@ -5,7 +5,7 @@
  * with detail inspection modal, using shared CodeClove design system primitives.
  */
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -16,7 +16,7 @@ import {
   Receipt,
   X,
 } from 'lucide-react'
-import { useVerifyStripeSession, useCapturePayPalOrder } from '@/api/gateways'
+import { useVerifyStripeSession, useCapturePayPalOrder, useVerifyRazorpayPayment } from '@/api/gateways'
 import { usePortal } from '../../lib/portal-context'
 import { useFinance } from '../../api/portal'
 import { formatCurrency, formatDate } from '../../lib/formatter'
@@ -48,10 +48,12 @@ export const FinancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'invoices' | 'receipts'>('invoices')
   const [returnBanner, setReturnBanner] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
   const queryClient = useQueryClient()
+  const processedReturnRef = useRef<string | null>(null)
   const verifyStripeMutation = useVerifyStripeSession()
   const capturePaypalMutation = useCapturePayPalOrder()
+  const verifyRazorpayMutation = useVerifyRazorpayPayment()
 
-  // Handle automatic payment return verification from Stripe or PayPal
+  // Handle automatic payment return verification from Stripe, PayPal, or Razorpay
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -64,10 +66,19 @@ export const FinancePage: React.FC = () => {
     const paymentStatus = searchParams.get('payment_status') || hashParams.get('payment_status')
     if (!paymentStatus) return
 
+    const returnKey = `${window.location.search}|${hashIndex >= 0 ? window.location.hash.substring(hashIndex + 1) : ''}`
+    if (processedReturnRef.current === returnKey) return
+    processedReturnRef.current = returnKey
+
     const gateway = searchParams.get('gateway') || hashParams.get('gateway') || 'stripe'
     const sessionId = searchParams.get('session_id') || hashParams.get('session_id')
     const invoiceId = searchParams.get('invoice_id') || hashParams.get('invoice_id')
     const token = searchParams.get('token') || hashParams.get('token')
+    const razorpayLinkId = searchParams.get('razorpay_payment_link_id') || hashParams.get('razorpay_payment_link_id')
+    const razorpayRefId = searchParams.get('razorpay_payment_link_reference_id') || hashParams.get('razorpay_payment_link_reference_id')
+    const razorpayStatus = searchParams.get('razorpay_payment_link_status') || hashParams.get('razorpay_payment_link_status')
+    const razorpayPayId = searchParams.get('razorpay_payment_id') || hashParams.get('razorpay_payment_id')
+    const razorpaySig = searchParams.get('razorpay_signature') || hashParams.get('razorpay_signature')
 
     const cleanPaymentUrlParams = () => {
       if (typeof window === 'undefined' || !window.history?.replaceState) return
@@ -78,6 +89,11 @@ export const FinancePage: React.FC = () => {
       url.searchParams.delete('invoice_id')
       url.searchParams.delete('token')
       url.searchParams.delete('PayerID')
+      url.searchParams.delete('razorpay_payment_link_id')
+      url.searchParams.delete('razorpay_payment_link_reference_id')
+      url.searchParams.delete('razorpay_payment_link_status')
+      url.searchParams.delete('razorpay_payment_id')
+      url.searchParams.delete('razorpay_signature')
       if (url.hash.includes('?')) {
         const [hashPath] = url.hash.split('?')
         url.hash = hashPath ?? ''
@@ -137,6 +153,35 @@ export const FinancePage: React.FC = () => {
             },
           }
         )
+      } else if ((gateway === 'razorpay' || Boolean(razorpayLinkId)) && (razorpayLinkId || sessionId)) {
+        verifyRazorpayMutation.mutate(
+          {
+            payment_link_id: razorpayLinkId || sessionId || '',
+            invoice_id: invoiceId ? Number(invoiceId) : undefined,
+            razorpay_payment_link_reference_id: razorpayRefId || undefined,
+            razorpay_payment_link_status: razorpayStatus || undefined,
+            razorpay_payment_id: razorpayPayId || undefined,
+            razorpay_signature: razorpaySig || undefined,
+          },
+          {
+            onSuccess: () => {
+              setReturnBanner({
+                type: 'success',
+                message: __('Razorpay payment verified successfully! Your invoice ledger has been updated.', 'codeclove-school-management'),
+              })
+              queryClient.invalidateQueries({ queryKey: ['portal', 'finance'] })
+              cleanPaymentUrlParams()
+            },
+            onError: (err: unknown) => {
+              const errMsg = err instanceof Error ? err.message : null
+              setReturnBanner({
+                type: 'error',
+                message: errMsg || __('Unable to verify Razorpay payment.', 'codeclove-school-management'),
+              })
+              cleanPaymentUrlParams()
+            },
+          }
+        )
       }
     } else if (paymentStatus === 'cancelled') {
       setReturnBanner({
@@ -145,7 +190,7 @@ export const FinancePage: React.FC = () => {
       })
       cleanPaymentUrlParams()
     }
-  }, [capturePaypalMutation, queryClient, verifyStripeMutation])
+  }, [capturePaypalMutation, queryClient, verifyRazorpayMutation, verifyStripeMutation])
 
   const summary = financeData?.summary
   const invoices = useMemo(() => financeData?.invoices ?? [], [financeData?.invoices])

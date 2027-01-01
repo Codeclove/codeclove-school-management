@@ -81,6 +81,20 @@ describe('ReviewPromptBanner & dismissReviewPrompt API', () => {
       expect(html).toContain('Don&#x27;t Ask Again')
     })
 
+    it('defaults daysPassed fallback to 7 when omitted on days_passed trigger', () => {
+      // @ts-expect-error test mock
+      window.CodeCloveConfig = {
+        reviewPrompt: {
+          shouldShow: true,
+          triggerReason: 'days_passed',
+        },
+      }
+
+      const html = renderToString(<ReviewPromptBanner />)
+
+      expect(html).toContain("You&#x27;ve been using CodeClove for 7 days!")
+    })
+
     it('supports snake_case keys in window.CodeCloveConfig.reviewPrompt', () => {
       // @ts-expect-error test mock
       window.CodeCloveConfig = {

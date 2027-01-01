@@ -55,9 +55,9 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     ],
   },
   {
-    title: __( 'Mobile Companion App (Android & iOS)', 'codeclove-school-management' ),
+    title: __( 'Mobile Companion App (Android & iOS — Coming Soon)', 'codeclove-school-management' ),
     rows: [
-      { label: __( 'Mobile Companion App Access (Student, Guardian & Staff)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
+      { label: __( 'Mobile Companion App Access (Student, Guardian & Staff — Coming Soon)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
       { label: __( 'Teacher Mode (Today’s Schedule, Attendance Register & Notices)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
       { label: __( 'QR Pairing Poster & Built-In Mobile API Health Check', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
       { label: __( 'Public Onboarding Page ([codeclove_mobile_app]) & Web Portal Banner', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'mobile_app' },
@@ -78,7 +78,7 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     title: __( 'Finance & Payments', 'codeclove-school-management' ),
     rows: [
       { label: __( 'Fee Types, Invoicing & Manual Receipts', 'codeclove-school-management' ), free: true, pro: true },
-      { label: __( 'Online Payment Gateways (Stripe & Razorpay)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'payment_gateways' },
+      { label: __( 'Online Payment Gateways (Stripe, PayPal & Razorpay)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'payment_gateways' },
       { label: __( 'Financial Analytics & Revenue Breakdown Charts', 'codeclove-school-management' ), free: false, pro: true },
       { label: __( 'Fee Defaulters Reports & Overdue Auditing', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'defaulters' },
       { label: __( 'Automated Overdue Recalculation Cron', 'codeclove-school-management' ), free: false, pro: true },
@@ -89,7 +89,7 @@ const COMPARISON_GROUPS: ComparisonGroup[] = [
     rows: [
       { label: __( 'Email Alerts & Fee Reminder Templates', 'codeclove-school-management' ), free: true, pro: true },
       { label: __( 'Multi-Gateway SMS Notifications (Twilio, Vonage, MSG91, Fast2SMS)', 'codeclove-school-management' ), free: false, pro: true, featureKey: 'sms' },
-      { label: __( 'WhatsApp Business Alerts', 'codeclove-school-management' ), free: false, pro: true },
+      { label: __( 'WhatsApp Alerts (Meta Cloud API, Twilio, MSG91, Fast2SMS, Vonage)', 'codeclove-school-management' ), free: false, pro: true },
       { label: __( 'Digital Noticeboard & Announcements Broadcast', 'codeclove-school-management' ), free: false, pro: true },
       { label: __( 'Portal In-App Alerts', 'codeclove-school-management' ), free: false, pro: true },
     ],
@@ -140,13 +140,13 @@ export default function ProUpgradePage() {
     {
       id: 'payment_gateways',
       title: __( 'Online Payment Gateways', 'codeclove-school-management' ),
-      description: __( 'Accept tuition fee payments online. Webhook callbacks automatically mark invoices paid and generate digital payment receipts.', 'codeclove-school-management' ),
+      description: __( 'Accept tuition fee payments online with Stripe, PayPal & Razorpay. Webhook callbacks automatically mark invoices paid and generate digital payment receipts. Offline cash, cheque, bank transfer, and UPI/QR receipt tracking remain built in.', 'codeclove-school-management' ),
       icon: CreditCard,
       badge: __( 'Payment Gateways', 'codeclove-school-management' ),
       perks: [
-        __( 'Stripe for global cards, Apple Pay, and Google Pay', 'codeclove-school-management' ),
-        __( 'Razorpay for India: UPI, NetBanking, and domestic cards', 'codeclove-school-management' ),
-        __( 'Automated invoice reconciliation via webhook callbacks', 'codeclove-school-management' ),
+        __( 'Stripe Checkout for global cards and supported digital wallets', 'codeclove-school-management' ),
+        __( 'PayPal Checkout (Orders v2) across 24 supported currencies', 'codeclove-school-management' ),
+        __( 'Razorpay Payment Links for UPI, cards, and NetBanking with webhook verification (requires your own Razorpay account)', 'codeclove-school-management' ),
       ],
     },
     {
@@ -224,10 +224,10 @@ export default function ProUpgradePage() {
     },
     {
       id: 'mobile_app',
-      title: __( 'Mobile Companion App (Android & iOS)', 'codeclove-school-management' ),
-      description: __( 'Give teachers, students, and guardians instant mobile access with zero-typing QR pairing, a ready-made onboarding page, and real-time push alerts — no Firebase setup needed.', 'codeclove-school-management' ),
+      title: __( 'Mobile Companion App (Android & iOS — Coming Soon)', 'codeclove-school-management' ),
+      description: __( 'Coming soon: give teachers, students, and guardians instant mobile access with zero-typing QR pairing, a ready-made onboarding page, and real-time push alerts — no Firebase setup needed.', 'codeclove-school-management' ),
       icon: QrCode,
-      badge: __( 'Mobile App', 'codeclove-school-management' ),
+      badge: __( 'Mobile App · Coming Soon', 'codeclove-school-management' ),
       perks: [
         __( 'Public [codeclove_mobile_app] onboarding page, printable QR poster & Web Portal banner', 'codeclove-school-management' ),
         __( 'Real-time push alerts for absences, announcements, invoices, fee reminders, and exams', 'codeclove-school-management' ),
@@ -267,7 +267,7 @@ export default function ProUpgradePage() {
               {__( 'Automate fee collection, parent SMS alerts, and real-time timetables', 'codeclove-school-management' )}
             </h2>
             <p className="text-sm sm:text-base text-white/80 leading-relaxed font-normal max-w-3xl">
-              {__( 'Install Pro directly onto your WordPress site. Collect tuition with Stripe & Razorpay, alert parents by SMS instantly, and sync conflict-free schedules in real time.', 'codeclove-school-management' )}
+              {__( 'Install Pro directly onto your WordPress site. Collect tuition with Stripe, PayPal & Razorpay, alert parents by SMS or WhatsApp instantly, and sync conflict-free schedules in real time.', 'codeclove-school-management' )}
             </p>
           </div>
 
@@ -275,12 +275,12 @@ export default function ProUpgradePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5 pt-4 border-t border-white/15">
             <div className="flex items-start gap-2.5 text-xs text-white/90">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong className="font-bold text-white">{__( 'Online Fee Gateways:', 'codeclove-school-management' )}</strong> <span className="text-white/80">{__( 'Direct Stripe & Razorpay payouts', 'codeclove-school-management' )}</span></span>
+              <span><strong className="font-bold text-white">{__( 'Online Fee Gateways:', 'codeclove-school-management' )}</strong> <span className="text-white/80">{__( 'Stripe, PayPal & Razorpay online checkouts', 'codeclove-school-management' )}</span></span>
             </div>
 
             <div className="flex items-start gap-2.5 text-xs text-white/90">
               <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-              <span><strong className="font-bold text-white">{__( 'Parent SMS Alerts:', 'codeclove-school-management' )}</strong> <span className="text-white/80">{__( 'Morning roll-call & fee reminders', 'codeclove-school-management' )}</span></span>
+              <span><strong className="font-bold text-white">{__( 'SMS & WhatsApp Alerts:', 'codeclove-school-management' )}</strong> <span className="text-white/80">{__( 'Meta Cloud API & SMS morning roll-call alerts', 'codeclove-school-management' )}</span></span>
             </div>
 
             <div className="flex items-start gap-2.5 text-xs text-white/90">
@@ -323,7 +323,7 @@ export default function ProUpgradePage() {
             {/* Trust Reassurance */}
             <div className="flex items-center gap-2 text-xs text-white/85">
               <ShieldCheck size={16} className="text-emerald-400 shrink-0" />
-              <span>{__( '14-day refund guarantee · Direct bank payouts', 'codeclove-school-management' )}</span>
+              <span>{__( '14-day technical-issue refund policy (48 business hours to fix; change of mind excluded) · $0 Free Core & Demo', 'codeclove-school-management' )}</span>
             </div>
           </div>
         </div>
@@ -433,7 +433,7 @@ export default function ProUpgradePage() {
                 </span>
               </div>
               <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                {__( 'One-click in-dashboard updates, direct email support from core developers, and 14-day refund guarantee.', 'codeclove-school-management' )}
+                {__( 'One-click in-dashboard updates, direct email support from core developers, and 14-day technical-issue refund policy (48 business hours to fix; change of mind excluded). Try Free Core or the live demo at $0 first.', 'codeclove-school-management' )}
               </p>
             </div>
           </div>
@@ -531,6 +531,9 @@ export default function ProUpgradePage() {
           </div>
           <p className="text-xs text-text-muted max-w-lg">
             {__( 'Install Pro directly onto your WordPress site. All your current students, sessions, staff, and attendance logs are automatically preserved with 100% compatibility.', 'codeclove-school-management' )}
+          </p>
+          <p className="text-xs text-text-muted max-w-lg">
+            {__( 'Founder LTD terms: first 25 founder LTDs · 1 yr priority support · future cloud push/SMS/WhatsApp billed separately.', 'codeclove-school-management' )}
           </p>
         </div>
 

@@ -67,6 +67,11 @@ const getMethodConfig = (method: string): { label: string; icon: React.FC<{ clas
         label: __( 'PayPal', 'codeclove-school-management' ),
         icon: CreditCard,
       }
+    case 'razorpay':
+      return {
+        label: __( 'Razorpay', 'codeclove-school-management' ),
+        icon: CreditCard,
+      }
     case 'card':
       return {
         label: __( 'Credit / Debit Card', 'codeclove-school-management' ),

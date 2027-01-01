@@ -11,6 +11,7 @@ export interface GatewayClientConfig {
   test_mode: boolean
   publishable_key?: string
   client_id?: string
+  key_id?: string
 }
 
 export interface GatewaysConfigResponse {
@@ -32,6 +33,9 @@ export interface CheckoutSessionResponse {
   url: string
   publishable_key?: string
   client_id?: string
+  key_id?: string
+  payment_link_id?: string
+  reference_id?: string
   amount_minor: number
   currency: string
   invoice_id: number
@@ -117,6 +121,37 @@ export function useVerifyStripeSession() {
   return useMutation({
     mutationFn: async (params: StripeVerifyParams): Promise<StripeVerifyResponse> => {
       const res = await api.post<StripeVerifyResponse>('finance/gateways/stripe/verify', params)
+      return res.data
+    },
+  })
+}
+
+export interface RazorpayVerifyParams {
+  payment_link_id: string
+  invoice_id?: number
+  razorpay_payment_link_reference_id?: string
+  razorpay_payment_link_status?: string
+  razorpay_payment_id?: string
+  razorpay_signature?: string
+}
+
+export interface RazorpayVerifyResponse {
+  success: boolean
+  status: string
+  session_id: string
+  payment_link_id?: string
+  razorpay_payment_id?: string
+  invoice_id?: number
+  payment_id?: number
+}
+
+/**
+ * Hook to verify a Razorpay Payment Link server-side upon customer return.
+ */
+export function useVerifyRazorpayPayment() {
+  return useMutation({
+    mutationFn: async (params: RazorpayVerifyParams): Promise<RazorpayVerifyResponse> => {
+      const res = await api.post<RazorpayVerifyResponse>('finance/gateways/razorpay/verify', params)
       return res.data
     },
   })
